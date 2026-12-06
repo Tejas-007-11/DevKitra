@@ -40,9 +40,9 @@ const GAME_META_OVERRIDES = {
     title: 'RUNEFORGE — Free Crystal Light Beam Puzzle | DevKitra',
     description: 'Play RUNEFORGE free online. Rotate mirrors and splitters to guide golden sunbeams across 8 ancient temple puzzle chambers.',
   },
-  'drift-canyon': {
-    title: 'Drift Canyon — Free Arcade Rally Drift Racer | DevKitra',
-    description: 'Play Drift Canyon free online. Slide through 4 rally tracks, charge Nitro boosts by drifting, and beat rival AI across 3 laps.',
+  'siegeworks': {
+    title: 'SIEGEWORKS — Free Physics Castle Demolition Game | DevKitra',
+    description: 'Play SIEGEWORKS free online. Aim your catapult sling to fire Boulders, Fireballs & Split-Shots and topple 6 Goblin fortresses.',
   },
 };
 

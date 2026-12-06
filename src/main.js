@@ -51,7 +51,7 @@ const GAME_SCORE_KEYS = {
   'reaction-test': 'dk:reaction-best',
   'neon-pong': 'dk:neon-pong-best',
   'starlight-golf': 'dk:starlight-golf-best',
-  'drift-canyon': 'dk:drift-canyon-best',
+  'siegeworks': 'dk:siegeworks-best',
 };
 
 function getGameBestScore(gameId) {
@@ -146,7 +146,7 @@ function getDailyChallenge() {
     'reaction-test': { target: 320, label: 'Clock a reaction time under 320 ms', lowerIsBetter: true },
     'starlight-golf': { target: 1500, label: 'Score 1,500+ points on the Starlight Golf course' },
     'runeforge': { target: 1500, label: 'Earn 1,500+ rating points across Runeforge chambers' },
-    'drift-canyon': { target: 2000, label: 'Finish a 3-lap race with 2,000+ points in Drift Canyon' },
+    'siegeworks': { target: 2000, label: 'Topple Goblin Keeps for 2,000+ points in Siegeworks' },
   };
 
   const goal = goals[game.id] || { target: 500, label: `Score 500+ points in ${game.title}` };
@@ -336,6 +336,7 @@ function matchRoute(path) {
     if (slug === 'graviton') return { page: 'redirect', target: '/game/sky-jump' };
     if (slug === 'archery' || slug === 'void-strike') return { page: 'redirect', target: '/game/loopbreak' };
     if (slug === 'driftlab' || slug === 'beltbound' || slug === 'solar-vanguard') return { page: 'redirect', target: '/game/emberknight' };
+    if (slug === 'drift-canyon') return { page: 'redirect', target: '/game/siegeworks' };
     if (slug === 'polarity' || slug === 'velocity-3d') return { page: 'redirect', target: '/game/neon-bastion' };
     return { page: 'game', slug: slug };
   }

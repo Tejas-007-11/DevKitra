@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SIEGEWORKS — 6-Level Physics Castle Demolition — DevKitra</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; background: #1e1b4b; color: #fffbeb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; touch-action: none; cursor: grab; box-shadow: 0 0 60px rgba(0,0,0,0.85); }
+    canvas:active { cursor: grabbing; }
+    .hud {
+      position: absolute; top: 0; left: 0; right: 0; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 8px;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; flex-wrap: wrap; }
+    .chip {
+      background: rgba(28, 25, 23, 0.88); border: 1.5px solid rgba(251, 191, 36, 0.35);
+      border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 800; display: inline-flex; gap: 6px;
+    }
+    .val { color: #fbbf24; }
+    .btn-hud {
+      background: rgba(28, 25, 23, 0.88); border: 1.5px solid rgba(251, 191, 36, 0.35);
+      color: #fffbeb; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .ammo-bar {
+      position: absolute; bottom: 14px; left: 16px; display: flex; gap: 8px; z-index: 20;
+    }
+    .ammo-btn {
+      background: rgba(28, 25, 23, 0.9); border: 1.5px solid rgba(255,255,255,0.2);
+      color: #fef3c7; border-radius: 12px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .ammo-btn.selected { border-color: #fbbf24; background: rgba(245, 158, 11, 0.25); color: #fef08a; }
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(28, 25, 23, 0.86);
+      backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal-card {
+      background: linear-gradient(180deg, #292524 0%, #1c1917 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.42); border-radius: 20px;
+      padding: 26px 28px; max-width: 600px; width: 100%; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+    .modal-card h1 { font-size: 32px; font-weight: 900; letter-spacing: 3px; color: #fbbf24; margin-bottom: 6px; }
+    .sub { font-size: 13.5px; color: #d6d3d1; margin-bottom: 18px; line-height: 1.5; }
+    .lvl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .lvl-card {
+      background: rgba(255,255,255,0.05); border: 1.5px solid rgba(251,191,36,0.24);
+      border-radius: 12px; padding: 11px 8px; cursor: pointer; transition: all 0.15s;
+    }
+    .lvl-card:hover { border-color: #fbbf24; transform: translateY(-2px); }
+    .lvl-card.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.18); }
+    .btn-primary {
+      background: linear-gradient(135deg, #fbbf24, #d97706); border: none; color: #1c1917;
+      font-size: 15px; font-weight: 900; padding: 12px 28px; border-radius: 999px; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #44403c; border: 1px solid rgba(255,255,255,0.2); color: #fffbeb;
+      font-size: 14px; font-weight: 700; padding: 11px 22px; border-radius: 999px; cursor: pointer;
+    }
+    .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 9px 14px; background: rgba(255,255,255,0.06); border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="hud-group">
+      <div class="chip"><span id="hud-lvl">CASTLE 1 / 6</span><span class="val" id="hud-name">Outpost</span></div>
+      <div class="chip"><span>AMMO</span><span class="val" id="hud-ammo">5</span></div>
+      <div class="chip"><span>GOBLINS</span><span class="val" id="hud-targets">2</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="chip"><span>SCORE</span><span class="val" id="hud-score">0</span></div>
+      <button type="button" class="btn-hud" id="btn-menu-open" title="Castles">☰</button>
+      <button type="button" class="btn-hud" id="btn-restart" title="Retry [R]">↺</button>
+      <button type="button" class="btn-hud" id="btn-sound" title="Sound">🔊</button>
+    </div>
+  </div>
+
+  <div class="ammo-bar">
+    <button type="button" class="ammo-btn selected" data-ammo="boulder">🪨 Boulder</button>
+    <button type="button" class="ammo-btn" data-ammo="fireball">💥 Fireball</button>
+    <button type="button" class="ammo-btn" data-ammo="split">⚡ Triple Split</button>
+  </div>
+
+  <div class="modal-overlay" id="overlay-menu">
+    <div class="modal-card">
+      <h1>SIEGEWORKS</h1>
+      <p class="sub">Pull back the Catapult sling to aim &amp; fire Boulders, Fireballs, and Triple Split-Shots. Smash timber, detonate TNT barrels &amp; topple every Goblin King!</p>
+      <div class="lvl-grid" id="lvl-grid"></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-play">🏰 Launch Siege</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="overlay-clear">
+    <div class="modal-card">
+      <h2 id="cl-title" style="font-size:28px;font-weight:900;color:#34d399;margin-bottom:6px;">CASTLE TOPPLED!</h2>
+      <p class="sub" id="cl-sub">Victory!</p>
+      <div class="stat-row"><span>Total Score</span><strong id="cl-score" style="color:#fbbf24;">0</strong></div>
+      <div class="stat-row"><span>Rating</span><strong id="cl-stars" style="color:#fbbf24;">⭐⭐⭐</strong></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-next">▶ Next Castle</button>
+        <button type="button" class="btn-secondary" id="btn-cl-menu">☰ Castles</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const V_W = 960, V_H = 560, GROUND_Y = 480;
+  const SLING = { x: 155, y: GROUND_Y - 78 };
+  let scale = 1, rect = canvas.getBoundingClientRect();
+
+  function resize() {
+    const pw = window.innerWidth, ph = window.innerHeight, asp = V_W / V_H;
+    let tw = pw, th = pw / asp;
+    if (th > ph) { th = ph; tw = ph * asp; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(tw * dpr); canvas.height = Math.floor(th * dpr);
+    canvas.style.width = tw + 'px'; canvas.style.height = th + 'px';
+    scale = (tw * dpr) / V_W; rect = canvas.getBoundingClientRect();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let audioCtx = null, soundOn = true;
+  try { const s = localStorage.getItem('dk:siegeworks-sound'); if (s !== null) soundOn = s === 'true'; } catch(e) {}
+  function initAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(f, d, type = 'sine', v = 0.06, ef = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, now);
+      if (ef) o.frequency.exponentialRampToValueAtTime(Math.max(20, ef), now + d);
+      g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + d);
+    } catch(e) {}
+  }
+
+  // Material types: 'wood' (hp 2), 'stone' (hp 5), 'tnt' (explodes!)
+  const CASTLES = [
+    {
+      name: 'Timber Watchpost', ammo: 5,
+      blocks: [
+        { x: 650, y: GROUND_Y - 70, w: 22, h: 70, mat: 'wood' },
+        { x: 750, y: GROUND_Y - 70, w: 22, h: 70, mat: 'wood' },
+        { x: 642, y: GROUND_Y - 90, w: 138, h: 20, mat: 'wood' },
+        { x: 695, y: GROUND_Y - 34, w: 30, h: 34, mat: 'tnt' }
+      ],
+      goblins: [{ x: 710, y: GROUND_Y - 106, r: 16 }]
+    },
+    {
+      name: 'Stone Gatehouse', ammo: 5,
+      blocks: [
+        { x: 610, y: GROUND_Y - 80, w: 26, h: 80, mat: 'stone' },
+        { x: 710, y: GROUND_Y - 80, w: 26, h: 80, mat: 'stone' },
+        { x: 602, y: GROUND_Y - 100, w: 142, h: 20, mat: 'wood' },
+        { x: 630, y: GROUND_Y - 160, w: 20, h: 60, mat: 'wood' },
+        { x: 700, y: GROUND_Y - 160, w: 20, h: 60, mat: 'wood' },
+        { x: 625, y: GROUND_Y - 180, w: 100, h: 20, mat: 'wood' }
+      ],
+      goblins: [{ x: 672, y: GROUND_Y - 18, r: 16 }, { x: 672, y: GROUND_Y - 116, r: 16 }]
+    },
+    {
+      name: 'Powder Magazine', ammo: 5,
+      blocks: [
+        { x: 580, y: GROUND_Y - 75, w: 22, h: 75, mat: 'wood' },
+        { x: 670, y: GROUND_Y - 75, w: 22, h: 75, mat: 'wood' },
+        { x: 760, y: GROUND_Y - 75, w: 22, h: 75, mat: 'wood' },
+        { x: 572, y: GROUND_Y - 95, w: 218, h: 20, mat: 'wood' },
+        { x: 625, y: GROUND_Y - 34, w: 30, h: 34, mat: 'tnt' },
+        { x: 715, y: GROUND_Y - 34, w: 30, h: 34, mat: 'tnt' },
+        { x: 660, y: GROUND_Y - 155, w: 22, h: 60, mat: 'stone' },
+        { x: 740, y: GROUND_Y - 155, w: 22, h: 60, mat: 'stone' },
+        { x: 652, y: GROUND_Y - 175, w: 118, h: 20, mat: 'wood' }
+      ],
+      goblins: [{ x: 636, y: GROUND_Y - 112, r: 15 }, { x: 710, y: GROUND_Y - 192, r: 17 }]
+    },
+    {
+      name: 'Twin Bastions', ammo: 6,
+      blocks: [
+        { x: 540, y: GROUND_Y - 90, w: 24, h: 90, mat: 'stone' },
+        { x: 630, y: GROUND_Y - 90, w: 24, h: 90, mat: 'stone' },
+        { x: 534, y: GROUND_Y - 110, w: 126, h: 20, mat: 'wood' },
+        { x: 720, y: GROUND_Y - 90, w: 24, h: 90, mat: 'stone' },
+        { x: 810, y: GROUND_Y - 90, w: 24, h: 90, mat: 'stone' },
+        { x: 714, y: GROUND_Y - 110, w: 126, h: 20, mat: 'wood' },
+        { x: 670, y: GROUND_Y - 34, w: 30, h: 34, mat: 'tnt' }
+      ],
+      goblins: [{ x: 595, y: GROUND_Y - 18, r: 16 }, { x: 775, y: GROUND_Y - 18, r: 16 }, { x: 775, y: GROUND_Y - 126, r: 16 }]
+    },
+    {
+      name: 'Granite Citadel', ammo: 6,
+      blocks: [
+        { x: 590, y: GROUND_Y - 85, w: 26, h: 85, mat: 'stone' },
+        { x: 700, y: GROUND_Y - 85, w: 26, h: 85, mat: 'stone' },
+        { x: 810, y: GROUND_Y - 85, w: 26, h: 85, mat: 'stone' },
+        { x: 582, y: GROUND_Y - 105, w: 260, h: 20, mat: 'stone' },
+        { x: 635, y: GROUND_Y - 175, w: 22, h: 70, mat: 'wood' },
+        { x: 755, y: GROUND_Y - 175, w: 22, h: 70, mat: 'wood' },
+        { x: 627, y: GROUND_Y - 195, w: 158, h: 20, mat: 'wood' },
+        { x: 695, y: GROUND_Y - 139, w: 30, h: 34, mat: 'tnt' }
+      ],
+      goblins: [{ x: 655, y: GROUND_Y - 18, r: 16 }, { x: 765, y: GROUND_Y - 18, r: 16 }, { x: 705, y: GROUND_Y - 212, r: 18 }]
+    },
+    {
+      name: 'Goblin Keep', ammo: 7,
+      blocks: [
+        { x: 540, y: GROUND_Y - 80, w: 24, h: 80, mat: 'stone' },
+        { x: 640, y: GROUND_Y - 80, w: 24, h: 80, mat: 'stone' },
+        { x: 740, y: GROUND_Y - 80, w: 24, h: 80, mat: 'stone' },
+        { x: 840, y: GROUND_Y - 80, w: 24, h: 80, mat: 'stone' },
+        { x: 534, y: GROUND_Y - 100, w: 336, h: 20, mat: 'wood' },
+        { x: 590, y: GROUND_Y - 34, w: 30, h: 34, mat: 'tnt' },
+        { x: 790, y: GROUND_Y - 34, w: 30, h: 34, mat: 'tnt' },
+        { x: 635, y: GROUND_Y - 175, w: 24, h: 75, mat: 'stone' },
+        { x: 745, y: GROUND_Y - 175, w: 24, h: 75, mat: 'stone' },
+        { x: 627, y: GROUND_Y - 195, w: 150, h: 20, mat: 'stone' }
+      ],
+      goblins: [{ x: 700, y: GROUND_Y - 18, r: 16 }, { x: 595, y: GROUND_Y - 116, r: 15 }, { x: 702, y: GROUND_Y - 214, r: 20 }]
+    }
+  ];
+
+  let selectedLvl = 0, curLvl = 0, ammoLeft = 5, ammoType = 'boulder', score = 0;
+  let blocks = [], goblins = [], projectiles = [], particles = [], texts = [];
+  let dragging = false, dragPt = { x: SLING.x, y: SLING.y }, inPlay = false, levelDone = false, screenShake = 0;
+  let records = {};
+  try { records = JSON.parse(localStorage.getItem('dk:siegeworks-records') || '{}'); } catch(e) {}
+
+  function renderMenu() {
+    const g = document.getElementById('lvl-grid');
+    g.innerHTML = '';
+    CASTLES.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = `lvl-card${i === selectedLvl ? ' selected' : ''}`;
+      card.innerHTML = `<div style="font-weight:900;color:#fbbf24;font-size:12px;">CASTLE ${i + 1}</div><div style="font-size:11px;margin:3px 0;">${c.name}</div><div style="font-size:10px;color:#34d399;">${records[i] ? '⭐'.repeat(records[i]) : `${c.ammo} Shots`}</div>`;
+      card.addEventListener('click', () => { selectedLvl = i; renderMenu(); });
+      g.appendChild(card);
+    });
+  }
+
+  function loadCastle(idx) {
+    curLvl = idx;
+    const C = CASTLES[idx];
+    ammoLeft = C.ammo;
+    blocks = C.blocks.map(b => ({ ...b, vx: 0, vy: 0, hp: b.mat === 'stone' ? 6 : (b.mat === 'tnt' ? 1 : 3), maxHp: b.mat === 'stone' ? 6 : 3 }));
+    goblins = C.goblins.map(g => ({ ...g, vx: 0, vy: 0, hp: 2 }));
+    projectiles = []; particles = []; texts = [];
+    levelDone = false; inPlay = true; screenShake = 0;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('hud-lvl').textContent = `CASTLE ${curLvl + 1} / ${CASTLES.length}`;
+    document.getElementById('hud-name').textContent = CASTLES[curLvl].name;
+    document.getElementById('hud-ammo').textContent = `${ammoLeft}`;
+    document.getElementById('hud-targets').textContent = `${goblins.length}`;
+    document.getElementById('hud-score').textContent = score.toLocaleString();
+  }
+
+  function explodeAt(x, y, rad, dmg) {
+    screenShake = 14;
+    tone(110, 0.32, 'square', 0.1, 30);
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 200;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 50, life: 0.45, maxLife: 0.45, col: i % 2 === 0 ? '#f97316' : '#fef08a', r: 4 });
+    }
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const b = blocks[i];
+      const cx = b.x + b.w * 0.5, cy = b.y + b.h * 0.5;
+      if (Math.hypot(cx - x, cy - y) < rad + Math.max(b.w, b.h) * 0.5) {
+        b.hp -= dmg;
+        b.vy -= 120;
+        if (b.hp <= 0) destroyBlock(b, i);
+      }
+    }
+    for (let i = goblins.length - 1; i >= 0; i--) {
+      const g = goblins[i];
+      if (Math.hypot(g.x - x, g.y - y) < rad + g.r) {
+        killGoblin(g, i);
+      }
+    }
+  }
+
+  function destroyBlock(b, idx) {
+    if (blocks[idx] !== b) idx = blocks.indexOf(b);
+    if (idx === -1) return;
+    blocks.splice(idx, 1);
+    score += 100;
+    if (b.mat === 'tnt') {
+      explodeAt(b.x + b.w * 0.5, b.y + b.h * 0.5, 115, 6);
+    } else {
+      tone(200, 0.1, 'triangle', 0.06, 70);
+      for (let i = 0; i < 8; i++) {
+        particles.push({ x: b.x + b.w * 0.5, y: b.y + b.h * 0.5, vx: (Math.random() - 0.5) * 180, vy: -80 - Math.random() * 100, life: 0.4, maxLife: 0.4, col: b.mat === 'stone' ? '#94a3b8' : '#b45309', r: 3.5 });
+      }
+    }
+  }
+
+  function killGoblin(g, idx) {
+    if (goblins[idx] !== g) idx = goblins.indexOf(g);
+    if (idx === -1) return;
+    goblins.splice(idx, 1);
+    score += 500;
+    texts.push({ x: g.x, y: g.y - 18, txt: '+500', col: '#fef08a', life: 0.8 });
+    tone(520, 0.14, 'sine', 0.08, 880);
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      particles.push({ x: g.x, y: g.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, life: 0.4, maxLife: 0.4, col: '#22c55e', r: 4 });
+    }
+    updateHUD();
+  }
+
+  function update(dt) {
+    if (!inPlay || levelDone) return;
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.vy += 680 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (Math.random() < 0.5) particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.25, maxLife: 0.25, col: p.type === 'fireball' ? '#f97316' : '#e2e8f0', r: 3 });
+
+      let hit = false;
+      for (let j = blocks.length - 1; j >= 0; j--) {
+        const b = blocks[j];
+        if (p.x + p.r > b.x && p.x - p.r < b.x + b.w && p.y + p.r > b.y && p.y - p.r < b.y + b.h) {
+          hit = true;
+          if (p.type === 'fireball') explodeAt(p.x, p.y, 95, 5);
+          else {
+            b.hp -= p.dmg;
+            b.vx += p.vx * 0.25;
+            if (b.hp <= 0) destroyBlock(b, j);
+            else tone(180, 0.07, 'square', 0.05, 80);
+          }
+          break;
+        }
+      }
+      if (!hit) {
+        for (let j = goblins.length - 1; j >= 0; j--) {
+          const g = goblins[j];
+          if (Math.hypot(p.x - g.x, p.y - g.y) < p.r + g.r) {
+            hit = true;
+            if (p.type === 'fireball') explodeAt(p.x, p.y, 95, 5);
+            else killGoblin(g, j);
+            break;
+          }
+        }
+      }
+      if (hit || p.y >= GROUND_Y - p.r || p.x > V_W + 40) {
+        if (!hit && p.type === 'fireball' && p.y >= GROUND_Y - p.r) explodeAt(p.x, GROUND_Y, 85, 4);
+        projectiles.splice(i, 1);
+      }
+    }
+
+    // Block settling & gravity
+    blocks.forEach(b => {
+      let supported = b.y + b.h >= GROUND_Y - 1;
+      if (!supported) {
+        for (const other of blocks) {
+          if (other === b) continue;
+          if (b.x + b.w > other.x + 4 && b.x < other.x + other.w - 4 && Math.abs((b.y + b.h) - other.y) < 6) {
+            supported = true; break;
+          }
+        }
+      }
+      if (!supported) {
+        b.vy += 650 * dt;
+        b.y += b.vy * dt;
+        if (b.y + b.h >= GROUND_Y) { b.y = GROUND_Y - b.h; b.vy = 0; }
+      } else {
+        b.vy = 0;
+      }
+      b.x += b.vx * dt; b.vx *= Math.pow(0.05, dt);
+    });
+
+    // Goblins fall & get crushed by falling blocks
+    for (let i = goblins.length - 1; i >= 0; i--) {
+      const g = goblins[i];
+      let sup = g.y + g.r >= GROUND_Y - 1;
+      if (!sup) {
+        for (const b of blocks) {
+          if (g.x > b.x && g.x < b.x + b.w && Math.abs((g.y + g.r) - b.y) < 6) { sup = true; break; }
+        }
+      }
+      if (!sup) { g.vy += 650 * dt; g.y += g.vy * dt; if (g.y + g.r >= GROUND_Y) { g.y = GROUND_Y - g.r; g.vy = 0; } }
+      for (const b of blocks) {
+        if (b.vy > 130 && g.x > b.x - 4 && g.x < b.x + b.w + 4 && g.y > b.y && g.y - g.r < b.y + b.h) {
+          killGoblin(g, i); break;
+        }
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = texts.length - 1; i >= 0; i--) {
+      texts[i].y -= dt * 30; texts[i].life -= dt;
+      if (texts[i].life <= 0) texts.splice(i, 1);
+    }
+
+    // Check Win / Out of Ammo
+    if (goblins.length === 0 && !levelDone) {
+      levelDone = true;
+      const bonus = ammoLeft * 350;
+      score += bonus;
+      const stars = ammoLeft >= 2 ? 3 : (ammoLeft >= 1 ? 2 : 1);
+      records[curLvl] = Math.max(records[curLvl] || 0, stars);
+      try { localStorage.setItem('dk:siegeworks-records', JSON.stringify(records)); } catch(e) {}
+      try { window.parent.postMessage({ type: 'dk:gameover', score }, '*'); } catch(e) {}
+      document.getElementById('cl-title').textContent = 'CASTLE TOPPLED!';
+      document.getElementById('cl-title').style.color = '#34d399';
+      document.getElementById('cl-sub').textContent = `${CASTLES[curLvl].name} conquered! (+${bonus} ammo bonus)`;
+      document.getElementById('cl-score').textContent = score.toLocaleString();
+      document.getElementById('cl-stars').textContent = '⭐'.repeat(stars);
+      document.getElementById('btn-next').textContent = curLvl < CASTLES.length - 1 ? '▶ Next Castle' : '↺ Play Again';
+      updateHUD();
+      setTimeout(() => document.getElementById('overlay-clear').classList.remove('hidden'), 500);
+    } else if (ammoLeft <= 0 && projectiles.length === 0 && goblins.length > 0 && !levelDone) {
+      levelDone = true;
+      document.getElementById('cl-title').textContent = 'OUT OF AMMO!';
+      document.getElementById('cl-title').style.color = '#f43f5e';
+      document.getElementById('cl-sub').textContent = 'The Goblin Keep survived — try another angle!';
+      document.getElementById('cl-score').textContent = score.toLocaleString();
+      document.getElementById('cl-stars').textContent = '—';
+      document.getElementById('btn-next').textContent = '↺ Retry Castle';
+      setTimeout(() => document.getElementById('overlay-clear').classList.remove('hidden'), 600);
+    }
+  }
+
+  function draw() {
+    requestAnimationFrame(draw);
+    const now = performance.now();
+    const dt = Math.min(0.03, (now - (draw.last || now)) / 1000);
+    draw.last = now;
+    update(dt);
+
+    ctx.save();
+    ctx.scale(scale, scale);
+    if (screenShake > 0) ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+
+    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    sky.addColorStop(0, '#1e1b4b'); sky.addColorStop(0.6, '#9a3412'); sky.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, V_W, GROUND_Y);
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(190, 115, 36, 0, Math.PI * 2); ctx.fill();
+
+    // Ground
+    ctx.fillStyle = '#14532d'; ctx.fillRect(0, GROUND_Y, V_W, V_H - GROUND_Y);
+    ctx.fillStyle = '#22c55e'; ctx.fillRect(0, GROUND_Y, V_W, 8);
+
+    // Catapult
+    ctx.fillStyle = '#78350f'; ctx.fillRect(SLING.x - 24, GROUND_Y - 14, 48, 14);
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(SLING.x, GROUND_Y - 14); ctx.lineTo(SLING.x, SLING.y); ctx.stroke();
+
+    // Drag Trajectory Preview
+    if (dragging) {
+      const vx = (SLING.x - dragPt.x) * 9.5;
+      const vy = (SLING.y - dragPt.y) * 9.5;
+      ctx.fillStyle = '#fef08a';
+      for (let t = 0.08; t < 1.1; t += 0.08) {
+        const px = SLING.x + vx * t;
+        const py = SLING.y + vy * t + 0.5 * 680 * t * t;
+        if (py > GROUND_Y) break;
+        ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(SLING.x, SLING.y); ctx.lineTo(dragPt.x, dragPt.y); ctx.stroke();
+      ctx.fillStyle = ammoType === 'fireball' ? '#f97316' : (ammoType === 'split' ? '#38bdf8' : '#cbd5e1');
+      ctx.beginPath(); ctx.arc(dragPt.x, dragPt.y, 11, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Blocks
+    blocks.forEach(b => {
+      ctx.fillStyle = b.mat === 'stone' ? '#64748b' : (b.mat === 'tnt' ? '#dc2626' : '#b45309');
+      ctx.strokeStyle = b.mat === 'tnt' ? '#fef08a' : '#1c1917';
+      ctx.lineWidth = 2;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      if (b.mat === 'tnt') {
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('TNT', b.x + b.w * 0.5, b.y + b.h * 0.5 + 4);
+      }
+    });
+
+    // Goblins
+    goblins.forEach(g => {
+      ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#052e16';
+      ctx.fillRect(g.x - 6, g.y - 4, 3, 4); ctx.fillRect(g.x + 3, g.y - 4, 3, 4);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(g.x - 7, g.y - g.r - 4, 14, 5);
+    });
+
+    // Projectiles
+    projectiles.forEach(p => {
+      ctx.fillStyle = p.type === 'fireball' ? '#f97316' : (p.type === 'split' ? '#38bdf8' : '#e2e8f0');
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    particles.forEach(pt => {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.col; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    texts.forEach(t => {
+      ctx.globalAlpha = t.life; ctx.fillStyle = t.col; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(t.txt, t.x, t.y);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function toV(cx, cy) {
+    rect = canvas.getBoundingClientRect();
+    return { x: (cx - rect.left) / (rect.width / V_W), y: (cy - rect.top) / (rect.height / V_H) };
+  }
+  canvas.addEventListener('pointerdown', e => {
+    initAudio();
+    if (!inPlay || levelDone) return;
+    // Mid-air Triple Split!
+    const splitProj = projectiles.find(p => p.type === 'split' && !p.didSplit);
+    if (splitProj) {
+      splitProj.didSplit = true;
+      tone(720, 0.1, 'sine', 0.07, 1080);
+      projectiles.push({ ...splitProj, vy: splitProj.vy - 110, didSplit: true });
+      projectiles.push({ ...splitProj, vy: splitProj.vy + 110, didSplit: true });
+      return;
+    }
+    if (ammoLeft <= 0 || projectiles.length > 0) return;
+    dragging = true;
+    const pt = toV(e.clientX, e.clientY);
+    dragPt = { x: Math.min(SLING.x + 20, Math.max(SLING.x - 110, pt.x)), y: Math.min(GROUND_Y - 12, Math.max(SLING.y - 90, pt.y)) };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const pt = toV(e.clientX, e.clientY);
+    const dx = pt.x - SLING.x, dy = pt.y - SLING.y;
+    const dist = Math.min(115, Math.hypot(dx, dy));
+    const ang = Math.atan2(dy, dx);
+    dragPt = { x: SLING.x + Math.cos(ang) * dist, y: Math.min(GROUND_Y - 12, SLING.y + Math.sin(ang) * dist) };
+  });
+  window.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    const vx = (SLING.x - dragPt.x) * 9.5;
+    const vy = (SLING.y - dragPt.y) * 9.5;
+    if (Math.hypot(vx, vy) < 120) return;
+    ammoLeft--;
+    projectiles.push({ x: SLING.x, y: SLING.y, vx, vy, r: 11, type: ammoType, dmg: ammoType === 'boulder' ? 4 : 2, didSplit: false });
+    tone(260, 0.1, 'triangle', 0.08, 480);
+    updateHUD();
+  });
+
+  document.querySelectorAll('.ammo-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.ammo-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      ammoType = btn.dataset.ammo;
+    });
+  });
+
+  renderMenu();
+  document.getElementById('btn-play').addEventListener('click', () => {
+    initAudio(); document.getElementById('overlay-menu').classList.add('hidden'); score = 0; loadCastle(selectedLvl);
+  });
+  document.getElementById('btn-next').addEventListener('click', () => {
+    document.getElementById('overlay-clear').classList.add('hidden');
+    if (goblins.length > 0) loadCastle(curLvl);
+    else loadCastle(curLvl < CASTLES.length - 1 ? curLvl + 1 : 0);
+  });
+  document.getElementById('btn-cl-menu').addEventListener('click', () => {
+    document.getElementById('overlay-clear').classList.add('hidden');
+    inPlay = false; renderMenu(); document.getElementById('overlay-menu').classList.remove('hidden');
+  });
+  document.getElementById('btn-menu-open').addEventListener('click', () => {
+    inPlay = false; renderMenu(); document.getElementById('overlay-menu').classList.remove('hidden');
+  });
+  document.getElementById('btn-restart').addEventListener('click', () => loadCastle(curLvl));
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    soundOn = !soundOn; try { localStorage.setItem('dk:siegeworks-sound', String(soundOn)); } catch(e) {}
+    document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+  });
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+
+  window.addEventListener('message', e => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'dk:restart') loadCastle(curLvl);
+    else if (e.data.type === 'dk:resize') resize();
+  });
+
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
