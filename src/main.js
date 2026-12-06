@@ -8,6 +8,7 @@ import {
   gamesInGenre,
   genreGameCount,
 } from './games/registry.js';
+import { resolveRouteMetadata } from './seo/metadata.js';
 
 const app = document.querySelector('#app');
 const SITE_NAME = 'DevKitra Gaming';
@@ -164,11 +165,20 @@ function getDailyChallenge() {
 /* Web Share API & Clipboard Sharing Helper                           */
 /* ------------------------------------------------------------------ */
 
+function trackEvent(eventName, params = {}) {
+  try {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', eventName, params);
+    }
+  } catch (_) {}
+}
+
 function shareGameScore(gameId, currentScore = null) {
   playUiSound('click');
   const game = gameByRoute(`/game/${gameId}`);
   if (!game) return;
   const best = currentScore || getGameBestScore(gameId);
+  trackEvent('share_score', { game_id: gameId, has_score: Boolean(best) });
   const origin = window.location.origin;
   const shareUrl = `${origin}${game.route}`;
 
@@ -353,48 +363,27 @@ function siteUrl() {
 }
 
 function updatePageMetadata(route) {
-  const pages = {
-    '/': { title: `${SITE_NAME} — Free Online Games | Play Instant Browser Games No Download`, description: 'Play 15 free instant browser games online on DevKitra. Enjoy original arcade, puzzle, retro, action, and reflex games with zero downloads, no accounts, and no paywalls.' },
-    '/explore': { title: `All Free Online Games | Play in Browser | ${SITE_NAME}`, description: 'Explore the complete library of free online browser games on DevKitra. Play instant arcade, puzzle, runner, and reflex titles on desktop and mobile.' },
-    '/about': { title: `About DevKitra — Free Instant Online Games & Arcade Platform`, description: 'Discover DevKitra: The free instant browser gaming platform. Play original arcade, puzzle, reflex, and retro games with zero downloads, no accounts, and no paywalls.' },
-    '/privacy': { title: `Privacy Policy | ${SITE_NAME}`, description: 'Learn how DevKitra Gaming respects player privacy, data safety, and third-party advertising transparency.' },
-    '/terms': { title: `Terms of Service | ${SITE_NAME}`, description: 'Terms of service and usage guidelines for playing free browser games on DevKitra.' },
-    '/contact': { title: `Contact & Feedback | ${SITE_NAME}`, description: 'Send feedback, game suggestions, and bug reports to DevKitra Gaming.' },
-  };
-
-  let page;
-  if (route.page === 'game' && gameByRoute(route.path)) {
-    const g = gameByRoute(route.path);
-    const primaryGenre = genre(g.genres[0])?.label || 'Arcade';
-    page = {
-      title: `Play ${g.title} Free Online — ${primaryGenre} Game | ${SITE_NAME}`,
-      description: `Play ${g.title} online for free in your browser. ${g.description} ${g.objective ? g.objective + ' ' : ''}No downloads or accounts needed.`,
-    };
-  } else if (route.page === 'genre' && genre(route.slug)) {
-    const g = genre(route.slug);
-    page = {
-      title: `Free ${g.label} Games Online | Play Instant in Browser | ${SITE_NAME}`,
-      description: `Play top free ${g.label.toLowerCase()} games online in your browser on DevKitra. ${g.description} Instant play, no install required.`,
-    };
-  } else if (pages[route.path]) {
-    page = pages[route.path];
-  } else {
-    page = { title: `Page Not Found | ${SITE_NAME}`, description: 'That page does not exist.' };
-  }
-
-  document.title = page.title;
-  const desc = document.querySelector('meta[name="description"]');
-  if (desc) desc.setAttribute('content', page.description);
-  const ogTitle = document.querySelector('meta[property="og:title"]');
-  if (ogTitle) ogTitle.setAttribute('content', page.title);
-  const ogDesc = document.querySelector('meta[property="og:description"]');
-  if (ogDesc) ogDesc.setAttribute('content', page.description);
-
   const base = siteUrl() || window.location.origin;
-  let imageUrl = `${base}/favicon.png`;
-  if (route.page === 'game' && gameByRoute(route.path)) {
-    const g = gameByRoute(route.path);
-    if (g.thumbnail) imageUrl = new URL(g.thumbnail, base).href;
+  const meta = resolveRouteMetadata(route, base || 'https://devkitra.in');
+
+  document.title = meta.title;
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc) desc.setAttribute('content', meta.description);
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute('content', meta.title);
+  const ogDesc = document.querySelector('meta[property="og:description"]');
+  if (ogDesc) ogDesc.setAttribute('content', meta.description);
+
+  let robotsMeta = document.querySelector('meta[name="robots"]');
+  if (meta.robots) {
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.append(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', meta.robots);
+  } else if (robotsMeta) {
+    robotsMeta.remove();
   }
 
   let ogImg = document.querySelector('meta[property="og:image"]');
@@ -403,7 +392,7 @@ function updatePageMetadata(route) {
     ogImg.setAttribute('property', 'og:image');
     document.head.append(ogImg);
   }
-  ogImg.content = imageUrl;
+  ogImg.content = meta.imageUrl;
 
   let twImg = document.querySelector('meta[name="twitter:image"]');
   if (!twImg) {
@@ -411,12 +400,12 @@ function updatePageMetadata(route) {
     twImg.setAttribute('name', 'twitter:image');
     document.head.append(twImg);
   }
-  twImg.content = imageUrl;
+  twImg.content = meta.imageUrl;
 
   let twTitle = document.querySelector('meta[name="twitter:title"]');
-  if (twTitle) twTitle.content = page.title;
+  if (twTitle) twTitle.content = meta.title;
   let twDesc = document.querySelector('meta[name="twitter:description"]');
-  if (twDesc) twDesc.content = page.description;
+  if (twDesc) twDesc.content = meta.description;
 
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!base) {
@@ -432,16 +421,15 @@ function updatePageMetadata(route) {
       canonical.rel = 'canonical';
       document.head.append(canonical);
     }
-    canonical.href = new URL(route.path, `${parsed.origin}/`).href;
+    canonical.href = meta.canonicalUrl;
     let ogUrl = document.querySelector('meta[property="og:url"]');
     if (!ogUrl) {
       ogUrl = document.createElement('meta');
       ogUrl.setAttribute('property', 'og:url');
       document.head.append(ogUrl);
     }
-    ogUrl.content = canonical.href;
+    ogUrl.content = meta.canonicalUrl;
 
-    // Structured Data (JSON-LD)
     let schemaScript = document.getElementById('dk-schema');
     if (!schemaScript) {
       schemaScript = document.createElement('script');
@@ -449,118 +437,7 @@ function updatePageMetadata(route) {
       schemaScript.id = 'dk-schema';
       document.head.append(schemaScript);
     }
-
-    if (route.page === 'game' && gameByRoute(route.path)) {
-      const g = gameByRoute(route.path);
-      const gameUrl = canonical.href;
-      schemaScript.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': ['VideoGame', 'WebApplication'],
-            '@id': `${gameUrl}#game`,
-            'name': g.title,
-            'description': `${g.description} ${g.objective || ''}`.trim(),
-            'url': gameUrl,
-            'image': imageUrl,
-            'inLanguage': 'en',
-            'operatingSystem': 'Any',
-            'applicationCategory': 'Game',
-            'genre': g.genres.map((s) => genre(s)?.label).filter(Boolean),
-            'offers': {
-              '@type': 'Offer',
-              'price': '0',
-              'priceCurrency': 'USD',
-              'availability': 'https://schema.org/InStock',
-            },
-          },
-          {
-            '@type': 'BreadcrumbList',
-            '@id': `${gameUrl}#breadcrumbs`,
-            'itemListElement': [
-              { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': `${parsed.origin}/` },
-              { '@type': 'ListItem', 'position': 2, 'name': genre(g.genres[0])?.label || 'Games', 'item': `${parsed.origin}/genre/${g.genres[0]}` },
-              { '@type': 'ListItem', 'position': 3, 'name': g.title, 'item': gameUrl },
-            ],
-          },
-        ],
-      });
-    } else if (route.page === 'home') {
-      schemaScript.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'WebSite',
-            '@id': `${parsed.origin}/#website`,
-            'name': SITE_NAME,
-            'url': `${parsed.origin}/`,
-            'description': pages['/'].description,
-            'potentialAction': {
-              '@type': 'SearchAction',
-              'target': `${parsed.origin}/explore?q={search_term_string}`,
-              'query-input': 'required name=search_term_string',
-            },
-            'publisher': {
-              '@id': `${parsed.origin}/#organization`,
-            },
-          },
-          {
-            '@type': 'Organization',
-            '@id': `${parsed.origin}/#organization`,
-            'name': SITE_NAME,
-            'url': `${parsed.origin}/`,
-            'logo': `${parsed.origin}/favicon.png`,
-            'description': 'DevKitra is an independent web gaming platform offering free, lightweight, instant browser games.',
-            'sameAs': [
-              'https://github.com/devkitra'
-            ],
-          },
-        ],
-      });
-    } else if (route.page === 'genre' && genre(route.slug)) {
-      const gen = genre(route.slug);
-      schemaScript.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'CollectionPage',
-            '@id': `${canonical.href}#webpage`,
-            'name': page.title,
-            'description': page.description,
-            'url': canonical.href,
-          },
-          {
-            '@type': 'BreadcrumbList',
-            '@id': `${canonical.href}#breadcrumbs`,
-            'itemListElement': [
-              { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': `${parsed.origin}/` },
-              { '@type': 'ListItem', 'position': 2, 'name': `${gen.label} Games`, 'item': canonical.href },
-            ],
-          },
-        ],
-      });
-    } else {
-      schemaScript.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'WebPage',
-            '@id': `${canonical.href}#webpage`,
-            'name': page.title,
-            'description': page.description,
-            'url': canonical.href,
-          },
-          {
-            '@type': 'BreadcrumbList',
-            '@id': `${canonical.href}#breadcrumbs`,
-            'itemListElement': [
-              { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': `${parsed.origin}/` },
-              { '@type': 'ListItem', 'position': 2, 'name': page.title.split(' | ')[0], 'item': canonical.href },
-            ],
-          },
-        ],
-      });
-    }
+    schemaScript.textContent = JSON.stringify(meta.schemaGraph);
   } catch (error) {
     canonical?.remove();
     document.querySelector('meta[property="og:url"]')?.remove();
@@ -1597,6 +1474,11 @@ function setupGamePage(slug) {
   if (!game) return;
 
   recordRecentGame(game.id);
+  trackEvent('game_start', {
+    game_id: game.id,
+    game_title: game.title,
+    genre: game.genres[0] || 'arcade',
+  });
 
   const viewport = document.getElementById('game-viewport');
   const playerCard = document.getElementById('game-player-card');
@@ -1820,6 +1702,11 @@ function handleGameOverEvent(gameId, score) {
         dailyCompletedNow = true;
       } catch (_) {}
     }
+  }
+
+  trackEvent('game_over', { game_id: gameId, score, is_new_best: isNewBest });
+  if (dailyCompletedNow) {
+    trackEvent('daily_challenge_complete', { game_id: gameId, date: daily.dateKey });
   }
 
   // Update toolbar personal best score live
