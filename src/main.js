@@ -38,7 +38,7 @@ const GAME_SCORE_KEYS = {
   'neon-bastion': 'dk:neon-bastion-best',
   'road-hopper': 'dk:hopper-best',
   'loopbreak': 'dk:loopbreak-best-standard',
-  'solar-vanguard': 'dk:solar-vanguard-best',
+  'emberknight': 'dk:emberknight-best',
   'flipshift': 'dk:flipshift-best-endless',
   'tetris': 'dk:tetris-best',
   'sky-jump': 'dk:skyjump-best',
@@ -130,7 +130,7 @@ function getDailyChallenge() {
     'neon-bastion': { target: 1200, label: 'Score 1,200+ points defending your bastion' },
     'road-hopper': { target: 30, label: 'Cross 30+ roads and rivers safely' },
     'loopbreak': { target: 600, label: 'Connect loops to score 600+ points' },
-    'solar-vanguard': { target: 2500, label: 'Score 2,500+ points in Solar Vanguard' },
+    'emberknight': { target: 2500, label: 'Score 2,500+ points in EmberKnight' },
     'flipshift': { target: 250, label: 'Dodge obstacles for 250+ meters' },
     'tetris': { target: 1000, label: 'Clear lines to reach 1,000+ points' },
     'sky-jump': { target: 1500, label: 'Bounce to 1,500+ meters altitude' },
@@ -330,7 +330,7 @@ function matchRoute(path) {
     if (slug === 'speed-dash') return { page: 'redirect', target: '/game/road-hopper' };
     if (slug === 'graviton') return { page: 'redirect', target: '/game/sky-jump' };
     if (slug === 'archery' || slug === 'void-strike') return { page: 'redirect', target: '/game/loopbreak' };
-    if (slug === 'driftlab' || slug === 'beltbound') return { page: 'redirect', target: '/game/solar-vanguard' };
+    if (slug === 'driftlab' || slug === 'beltbound' || slug === 'solar-vanguard') return { page: 'redirect', target: '/game/emberknight' };
     if (slug === 'polarity' || slug === 'velocity-3d') return { page: 'redirect', target: '/game/neon-bastion' };
     return { page: 'game', slug: slug };
   }
