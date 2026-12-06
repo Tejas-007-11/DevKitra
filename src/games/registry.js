@@ -114,7 +114,7 @@ export const games = [
     save: true,
     pause: true,
     added: '2026-12-06',
-    controls: 'WASD or Arrow Keys to fly, Mouse to aim, Left-Click or Space to fire, Shift or Right-Click for Warp Dash. On mobile, use the virtual joystick, FIRE, and DASH buttons.',
+    controls: 'Move Left/Right with A/D, Arrow Keys, Mouse, or Touch Drag. Auto-Fire is enabled by default (or hold Space/Click). Press Shift, E, or Right-Click to detonate a Nova Bomb.',
   },
   {
     id: 'flipshift',
