@@ -16,10 +16,14 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
   X-Robots-Tag: noindex, nofollow
 
-# Legacy removed /tools/* routes (prevent soft-404 index bloat)
+# Legacy removed routes (prevent soft-404 index bloat)
 /tools
   X-Robots-Tag: noindex, nofollow
 /tools/*
+  X-Robots-Tag: noindex, nofollow
+/game/beltbound
+  X-Robots-Tag: noindex, nofollow
+/game/beltbound/*
   X-Robots-Tag: noindex, nofollow
 
 # Favicon and static assets

@@ -12,9 +12,9 @@ const GAME_META_OVERRIDES = {
     title: 'Sky Jump Online — Free Endless Jumping Game | DevKitra',
     description: 'Play Sky Jump online free in your browser. Bounce across floating clouds, springs, and moving platforms with instant load and zero downloads.',
   },
-  'beltbound': {
-    title: 'BELTBOUND — Free Factory Conveyor Puzzle Game | DevKitra',
-    description: 'Play BELTBOUND free online. Build conveyor belts, splitters, and color sorters across 20 factory puzzle levels and endless mode. No download needed.',
+  'solar-vanguard': {
+    title: 'SOLAR VANGUARD — Free Space Survival Shooter | DevKitra',
+    description: 'Play SOLAR VANGUARD free online. Pilot your starfighter across 5 cosmic sectors, grab Overclock & Shield power-ups, and defeat giant bosses.',
   },
   'tower-stack': {
     title: 'Tower Stack Online — Free Precision Stacking Game | DevKitra',
