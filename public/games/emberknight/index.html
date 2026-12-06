@@ -217,6 +217,27 @@
       font-size: 12px; line-height: 1.45; color: #e2e8f0;
     }
     .feature-box strong { display: block; color: #fbbf24; margin-bottom: 4px; font-size: 13px; }
+    .level-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: 8px; margin-bottom: 18px;
+    }
+    .lvl-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(251, 191, 36, 0.2);
+      border-radius: 12px; padding: 10px 6px;
+      cursor: pointer; text-align: center;
+      transition: all 0.16s ease;
+    }
+    .lvl-card:hover { border-color: #fbbf24; transform: translateY(-2px); }
+    .lvl-card.selected {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.18);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+    }
+    .lvl-num { font-size: 12px; font-weight: 900; color: #fbbf24; }
+    .lvl-name { font-size: 10px; color: #e2e8f0; margin-top: 3px; line-height: 1.2; }
+    .lvl-clear { font-size: 9px; font-weight: 800; color: #34d399; margin-top: 4px; }
+    @media (max-width: 640px) { .level-grid { grid-template-columns: repeat(2, 1fr); } }
     .btn-primary {
       background: linear-gradient(135deg, #fbbf24, #d97706);
       border: none; color: #1c1917;
@@ -328,12 +349,29 @@
         </div>
       </div>
 
+      <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#fbbf24;margin-bottom:8px;">SELECT STARTING LEVEL</div>
+      <div class="level-grid" id="level-grid"></div>
+
       <div class="modal-actions">
-        <button type="button" class="btn-primary" id="btn-play">⚔️ Begin Quest</button>
+        <button type="button" class="btn-primary" id="btn-play">⚔️ Start Selected Level</button>
       </div>
 
       <div style="margin-top: 18px; font-size: 12px; color: #cbd5e1; line-height: 1.8;">
         Move: <span class="kbd-tip">A D</span> / <span class="kbd-tip">← →</span> • Jump / Double Jump: <span class="kbd-tip">W</span> / <span class="kbd-tip">↑</span> / <span class="kbd-tip">SPACE</span> • Slash: <span class="kbd-tip">J</span> / <span class="kbd-tip">CLICK</span> • Dash: <span class="kbd-tip">SHIFT</span> / <span class="kbd-tip">K</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL CLEARED MODAL -->
+  <div class="modal-overlay hidden" id="overlay-levelclear">
+    <div class="modal-card">
+      <h2 style="font-size:28px;font-weight:900;color:#34d399;margin-bottom:6px;">LEVEL CLEARED!</h2>
+      <p class="modal-sub" id="lc-sub">Boss defeated! Your Knight recovers +25 HP.</p>
+      <div class="stat-row"><span>Current Score</span><strong id="lc-score">0</strong></div>
+      <div class="stat-row"><span>Gold Collected</span><strong id="lc-gold" style="color:#fbbf24;">0</strong></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="btn-next-level">▶ Next Level</button>
+        <button type="button" class="btn-secondary" id="btn-lc-menu">☰ Level Select</button>
       </div>
     </div>
   </div>
@@ -440,6 +478,7 @@
       groundTop: '#10b981', groundBody: '#292524',
       weatherCol: '#bef264',
       needed: 18,
+      platforms: [{ x: 140, y: 355, w: 150 }, { x: 405, y: 295, w: 150 }, { x: 670, y: 355, w: 150 }],
       pool: ['slime', 'slime', 'goblin', 'bat'],
       boss: { name: 'ELDER TREANT', hp: 55, col: '#16a34a', accent: '#bef264', r: 44 }
     },
@@ -451,6 +490,7 @@
       groundTop: '#f59e0b', groundBody: '#451a03',
       weatherCol: '#fde68a',
       needed: 24,
+      platforms: [{ x: 80, y: 375, w: 140 }, { x: 280, y: 300, w: 140 }, { x: 540, y: 300, w: 140 }, { x: 740, y: 375, w: 140 }],
       pool: ['goblin', 'slime', 'bat', 'golem'],
       boss: { name: 'SANDSTONE COLOSSUS', hp: 85, col: '#d97706', accent: '#fef08a', r: 48 }
     },
@@ -462,6 +502,7 @@
       groundTop: '#38bdf8', groundBody: '#1e293b',
       weatherCol: '#e0f2fe',
       needed: 30,
+      platforms: [{ x: 110, y: 330, w: 220 }, { x: 630, y: 330, w: 220 }, { x: 390, y: 240, w: 180 }],
       pool: ['slime', 'bat', 'goblin', 'golem'],
       boss: { name: 'GLACIER WYRM', hp: 115, col: '#0284c7', accent: '#bae6fd', r: 50 }
     },
@@ -473,6 +514,7 @@
       groundTop: '#f97316', groundBody: '#1c1917',
       weatherCol: '#fb923c',
       needed: 36,
+      platforms: [{ x: 180, y: 365, w: 160 }, { x: 620, y: 365, w: 160 }, { x: 380, y: 275, w: 200 }],
       pool: ['goblin', 'golem', 'bat', 'golem'],
       boss: { name: 'INFERNO FORGEKEEPER', hp: 150, col: '#dc2626', accent: '#fde047', r: 54 }
     },
@@ -484,6 +526,7 @@
       groundTop: '#a855f7', groundBody: '#0f0e17',
       weatherCol: '#f9a8d4',
       needed: 42,
+      platforms: [{ x: 90, y: 360, w: 140 }, { x: 290, y: 270, w: 140 }, { x: 530, y: 270, w: 140 }, { x: 730, y: 360, w: 140 }],
       pool: ['goblin', 'golem', 'bat', 'slime'],
       boss: { name: 'OBSIDIAN DREADLORD', hp: 210, col: '#7e22ce', accent: '#f43f5e', r: 58 }
     }
@@ -507,6 +550,7 @@
   // ---------------- STATE ----------------
   let isPlaying = false;
   let isPaused = false;
+  let selectedStartLevel = 0;
   let biomeIdx = 0;
   let score = 0;
   let gold = 0;
@@ -519,8 +563,11 @@
   let hurtFlash = 0;
   let hitStop = 0;
   let bestScore = 0;
+  let clearedLevels = new Set();
   try {
     bestScore = parseInt(localStorage.getItem('dk:emberknight-best') || '0', 10);
+    const savedCleared = JSON.parse(localStorage.getItem('dk:emberknight-cleared') || '[]');
+    if (Array.isArray(savedCleared)) clearedLevels = new Set(savedCleared);
   } catch(e) {}
 
   const knight = {
@@ -577,6 +624,10 @@
     el.classList.add('show');
     if (bannerTimer) clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function getActivePlatforms() {
+    return getBiome().platforms || platforms;
   }
 
   // ---------------- ACTIONS ----------------
@@ -722,11 +773,14 @@
     if (en.isBoss) {
       screenShake = 20;
       sfxPowerup();
-      biomeIdx++;
-      biomeKills = 0;
-      bossSpawned = false;
-      const next = getBiome();
-      showBanner(`LEVEL ${biomeIdx + 1}: ${next.name}`, next.sub);
+      clearedLevels.add(biomeIdx);
+      try { localStorage.setItem('dk:emberknight-cleared', JSON.stringify([...clearedLevels])); } catch(e) {}
+      isPlaying = false;
+      knight.hp = Math.min(knight.maxHp, knight.hp + 25);
+      document.getElementById('lc-sub').textContent = `${getBiome().boss.name} defeated! Your Knight recovers +25 HP.`;
+      document.getElementById('lc-score').textContent = score.toLocaleString();
+      document.getElementById('lc-gold').textContent = `🪙 ${gold}`;
+      document.getElementById('overlay-levelclear').classList.remove('hidden');
     }
     updateHUD();
     updateBossHUD();
@@ -811,7 +865,9 @@
     const pct = Math.max(0, Math.round((knight.hp / knight.maxHp) * 100));
     document.getElementById('hud-hp-bar').style.width = `${pct}%`;
     document.getElementById('hud-hp-val').textContent = `${Math.max(0, knight.hp)}`;
-    document.getElementById('hud-biome').textContent = `LVL ${biomeIdx + 1}`;
+    const bio = getBiome();
+    const progText = bossSpawned ? 'BOSS' : `${Math.min(biomeKills, bio.needed)}/${bio.needed}`;
+    document.getElementById('hud-biome').textContent = `LVL ${biomeIdx + 1} · ${progText}`;
     document.getElementById('hud-gold').textContent = `🪙 ${gold}`;
     document.getElementById('hud-score').textContent = score.toLocaleString();
     document.getElementById('hud-combo').textContent = `${combo.toFixed(1)}x`;
@@ -888,7 +944,7 @@
     // Platform & Ground Collision
     let landed = false;
     if (knight.vy >= 0) {
-      for (const pl of platforms) {
+      for (const pl of getActivePlatforms()) {
         if (knight.x > pl.x - 10 && knight.x < pl.x + pl.w + 10 && prevY <= pl.y + 4 && knight.y >= pl.y) {
           knight.y = pl.y;
           knight.vy = 0;
@@ -1128,7 +1184,7 @@
     ctx.fillStyle = bio.groundTop;
     ctx.fillRect(0, GROUND_Y, V_W, 9);
 
-    platforms.forEach(pl => {
+    getActivePlatforms().forEach(pl => {
       ctx.fillStyle = '#334155';
       ctx.fillRect(pl.x, pl.y, pl.w, 14);
       ctx.fillStyle = bio.groundTop;
@@ -1349,18 +1405,52 @@
   document.getElementById('m-dash').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); doDash(); });
 
   // ---------------- LIFECYCLE ----------------
-  function startGame() {
+  function renderLevelSelect() {
+    const grid = document.getElementById('level-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    BIOMES.forEach((b, idx) => {
+      const card = document.createElement('div');
+      card.className = `lvl-card${idx === selectedStartLevel ? ' selected' : ''}`;
+      const cleared = clearedLevels.has(idx);
+      card.innerHTML = `
+        <div class="lvl-num">LEVEL ${idx + 1}</div>
+        <div class="lvl-name">${b.name}</div>
+        ${cleared ? '<div class="lvl-clear">✓ CLEARED</div>' : ''}
+      `;
+      card.addEventListener('click', () => {
+        selectedStartLevel = idx;
+        renderLevelSelect();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function startGame(startIdx = selectedStartLevel) {
     initAudio();
     document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
     isPlaying = true; isPaused = false;
-    biomeIdx = 0; score = 0; gold = 0; kills = 0; biomeKills = 0; bossSpawned = false; combo = 1.0;
+    biomeIdx = startIdx; score = 0; gold = 0; kills = 0; biomeKills = 0; bossSpawned = false; combo = 1.0;
     knight.x = V_W * 0.5; knight.y = GROUND_Y; knight.vx = 0; knight.vy = 0;
     knight.hp = 100; knight.maxHp = 100; knight.shield = 1;
     knight.flameTimer = 0; knight.orbTimer = 0; knight.magnetTimer = 0; knight.frostTimer = 0;
     enemies = []; enemyShots = []; chests = []; drops = []; slashWaves = []; particles = []; texts = [];
     updateHUD(); updateBossHUD();
     const b = getBiome();
-    showBanner(`LEVEL 1: ${b.name}`, b.sub);
+    showBanner(`LEVEL ${biomeIdx + 1}: ${b.name}`, b.sub);
+  }
+
+  function advanceNextLevel() {
+    document.getElementById('overlay-levelclear').classList.add('hidden');
+    biomeIdx++;
+    biomeKills = 0;
+    bossSpawned = false;
+    enemies = []; enemyShots = []; chests = []; drops = []; slashWaves = [];
+    knight.x = V_W * 0.5; knight.y = GROUND_Y; knight.vx = 0; knight.vy = 0;
+    isPlaying = true;
+    updateHUD(); updateBossHUD();
+    const next = getBiome();
+    showBanner(`LEVEL ${biomeIdx + 1}: ${next.name}`, next.sub);
   }
 
   function togglePause() {
@@ -1369,11 +1459,18 @@
     document.getElementById('overlay-pause').classList.toggle('hidden', !isPaused);
   }
 
-  document.getElementById('btn-play').addEventListener('click', startGame);
+  renderLevelSelect();
+  document.getElementById('btn-play').addEventListener('click', () => startGame(selectedStartLevel));
+  document.getElementById('btn-next-level').addEventListener('click', advanceNextLevel);
+  document.getElementById('btn-lc-menu').addEventListener('click', () => {
+    document.getElementById('overlay-levelclear').classList.add('hidden');
+    renderLevelSelect();
+    document.getElementById('overlay-menu').classList.remove('hidden');
+  });
   document.getElementById('btn-resume').addEventListener('click', togglePause);
-  document.getElementById('btn-pause-restart').addEventListener('click', startGame);
-  document.getElementById('btn-retry').addEventListener('click', startGame);
-  document.getElementById('btn-restart').addEventListener('click', startGame);
+  document.getElementById('btn-pause-restart').addEventListener('click', () => startGame(selectedStartLevel));
+  document.getElementById('btn-retry').addEventListener('click', () => startGame(selectedStartLevel));
+  document.getElementById('btn-restart').addEventListener('click', () => startGame(selectedStartLevel));
   document.getElementById('btn-pause').addEventListener('click', togglePause);
   document.getElementById('btn-sound').addEventListener('click', () => {
     soundEnabled = !soundEnabled;
