@@ -84,7 +84,7 @@ export function resolveRouteMetadata(route, origin = DEFAULT_ORIGIN) {
   const cleanOrigin = (origin || DEFAULT_ORIGIN).replace(/\/+$/, '');
   let page;
   let robots = null;
-  let imageUrl = `${cleanOrigin}/favicon.png`;
+  let imageUrl = `${cleanOrigin}/og-devkitra.png`;
 
   if (route.page === 'game' && gameByRoute(route.path)) {
     const g = gameByRoute(route.path);
@@ -94,7 +94,7 @@ export function resolveRouteMetadata(route, origin = DEFAULT_ORIGIN) {
       title: `Play ${g.title} Free Online — ${primaryGenre} Game | ${SITE_SHORT}`,
       description: clampDescription(`Play ${g.title} free online in your browser. ${g.description} Instant play with zero downloads.`),
     };
-    if (g.thumbnail) imageUrl = new URL(g.thumbnail, `${cleanOrigin}/`).href;
+    imageUrl = `${cleanOrigin}/games/${g.id}/og.png`;
   } else if (route.page === 'genre' && genre(route.slug)) {
     const g = genre(route.slug);
     page = {
