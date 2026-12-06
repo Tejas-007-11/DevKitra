@@ -50,6 +50,8 @@ const GAME_SCORE_KEYS = {
   'memory-match': 'dk:memory-best',
   'reaction-test': 'dk:reaction-best',
   'neon-pong': 'dk:neon-pong-best',
+  'starlight-golf': 'dk:starlight-golf-best',
+  'drift-canyon': 'dk:drift-canyon-best',
 };
 
 function getGameBestScore(gameId) {
@@ -142,6 +144,9 @@ function getDailyChallenge() {
     'cyber-flap': { target: 12, label: 'Fly cleanly through 12+ energy gates' },
     'memory-match': { target: 26, label: 'Clear the board in 26 moves or fewer', lowerIsBetter: true },
     'reaction-test': { target: 320, label: 'Clock a reaction time under 320 ms', lowerIsBetter: true },
+    'starlight-golf': { target: 1500, label: 'Score 1,500+ points on the Starlight Golf course' },
+    'runeforge': { target: 1500, label: 'Earn 1,500+ rating points across Runeforge chambers' },
+    'drift-canyon': { target: 2000, label: 'Finish a 3-lap race with 2,000+ points in Drift Canyon' },
   };
 
   const goal = goals[game.id] || { target: 500, label: `Score 500+ points in ${game.title}` };

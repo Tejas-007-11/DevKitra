@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="400" height="250">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <linearGradient id="fairway" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#bg)"/>
+  <!-- Course Track -->
+  <path d="M60,185 L60,75 L340,75 L340,185 L220,185 L220,130 L140,130 L140,185 Z" fill="url(#fairway)" stroke="#d97706" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Water Hazard -->
+  <rect x="148" y="138" width="64" height="44" rx="8" fill="#0ea5e9" opacity="0.85"/>
+  <!-- Sand Bunker -->
+  <ellipse cx="265" cy="95" rx="28" ry="14" fill="#fde68a"/>
+  <!-- Hole & Flag -->
+  <circle cx="308" cy="154" r="9" fill="#0f172a"/>
+  <line x1="308" y1="154" x2="308" y2="92" stroke="#f8fafc" stroke-width="2.5"/>
+  <polygon points="308,92 336,102 308,112" fill="#f43f5e"/>
+  <!-- Dotted Aim Line & Golf Ball -->
+  <line x1="95" y1="162" x2="150" y2="104" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <circle cx="95" cy="162" r="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <!-- Gold Star -->
+  <text x="195" y="102" font-size="18" text-anchor="middle">⭐</text>
+  <text x="200" y="232" fill="#ecfdf5" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="900" letter-spacing="3" text-anchor="middle">STARLIGHT GOLF</text>
+</svg>

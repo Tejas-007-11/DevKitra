@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RUNEFORGE — Crystal Light Beam Puzzle — DevKitra</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; background: #0f172a; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; touch-action: manipulation; cursor: pointer; box-shadow: 0 0 60px rgba(0,0,0,0.85); }
+    .hud {
+      position: absolute; top: 0; left: 0; right: 0; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 8px;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; flex-wrap: wrap; }
+    .chip {
+      background: rgba(15, 23, 42, 0.9); border: 1.5px solid rgba(251, 191, 36, 0.35);
+      border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 800; display: inline-flex; gap: 6px;
+    }
+    .val { color: #fbbf24; }
+    .btn-hud {
+      background: rgba(15, 23, 42, 0.9); border: 1.5px solid rgba(251, 191, 36, 0.35);
+      color: #f8fafc; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal-card {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.38); border-radius: 20px;
+      padding: 26px 28px; max-width: 600px; width: 100%; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+    }
+    .modal-card h1 { font-size: 32px; font-weight: 900; letter-spacing: 3px; color: #fbbf24; margin-bottom: 6px; }
+    .sub { font-size: 13.5px; color: #cbd5e1; margin-bottom: 18px; line-height: 1.5; }
+    .lvl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+    .lvl-card {
+      background: rgba(255,255,255,0.05); border: 1.5px solid rgba(251,191,36,0.22);
+      border-radius: 10px; padding: 10px 6px; cursor: pointer; transition: all 0.15s;
+    }
+    .lvl-card:hover { border-color: #fbbf24; transform: translateY(-2px); }
+    .lvl-card.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.16); }
+    .btn-primary {
+      background: linear-gradient(135deg, #fbbf24, #d97706); border: none; color: #0f172a;
+      font-size: 15px; font-weight: 900; padding: 12px 28px; border-radius: 999px; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #334155; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc;
+      font-size: 14px; font-weight: 700; padding: 11px 22px; border-radius: 999px; cursor: pointer;
+    }
+    .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 9px 14px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+    @media (max-width: 560px) { .lvl-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="hud-group">
+      <div class="chip"><span id="hud-lvl">LEVEL 1 / 8</span><span class="val" id="hud-name">First Spark</span></div>
+      <div class="chip"><span>RUNES</span><span class="val" id="hud-runes">0 / 1</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="chip"><span>MOVES</span><span class="val" id="hud-moves">0</span></div>
+      <button type="button" class="btn-hud" id="btn-menu-open" title="Levels">☰</button>
+      <button type="button" class="btn-hud" id="btn-restart" title="Reset [R]">↺</button>
+      <button type="button" class="btn-hud" id="btn-sound" title="Sound">🔊</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="overlay-menu">
+    <div class="modal-card">
+      <h1>RUNEFORGE</h1>
+      <p class="sub">Rotate Mirror Crystals &amp; Beam Splitters to guide the golden sunbeam around temple stones and ignite every Rune Altar!</p>
+      <div class="lvl-grid" id="lvl-grid"></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-play">✨ Ignite Temple</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="overlay-clear">
+    <div class="modal-card">
+      <h2 style="font-size:28px;font-weight:900;color:#34d399;margin-bottom:6px;">RUNES IGNITED!</h2>
+      <p class="sub" id="cl-sub">Ancient chamber unlocked</p>
+      <div class="stat-row"><span>Moves Used</span><strong id="cl-moves">0</strong></div>
+      <div class="stat-row"><span>Rating</span><strong id="cl-stars" style="color:#fbbf24;">⭐⭐⭐</strong></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-next">▶ Next Chamber</button>
+        <button type="button" class="btn-secondary" id="btn-cl-menu">☰ Chambers</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const V_W = 960, V_H = 560;
+  let scale = 1, rect = canvas.getBoundingClientRect();
+
+  function resize() {
+    const pw = window.innerWidth, ph = window.innerHeight, asp = V_W / V_H;
+    let tw = pw, th = pw / asp;
+    if (th > ph) { th = ph; tw = ph * asp; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(tw * dpr); canvas.height = Math.floor(th * dpr);
+    canvas.style.width = tw + 'px'; canvas.style.height = th + 'px';
+    scale = (tw * dpr) / V_W; rect = canvas.getBoundingClientRect();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let audioCtx = null, soundOn = true;
+  try { const s = localStorage.getItem('dk:runeforge-sound'); if (s !== null) soundOn = s === 'true'; } catch(e) {}
+  function initAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(f, d, type = 'sine', v = 0.06, ef = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, now);
+      if (ef) o.frequency.exponentialRampToValueAtTime(Math.max(20, ef), now + d);
+      g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + d);
+    } catch(e) {}
+  }
+
+  // Directions: 0=Right, 1=Down, 2=Left, 3=Up
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+  // Tile types: '.' empty, '#' wall, 'E' emitter, 'A' altar, 'M' mirror (rot 0='/' or 1='\'), 'S' splitter (T-junction)
+  const LEVELS = [
+    {
+      name: 'First Spark', par: 2, cols: 7, rows: 5,
+      emitter: { r: 1, c: 0, dir: 0 },
+      walls: [[2, 3], [3, 3]],
+      altars: [[3, 5]],
+      mirrors: [[1, 5, 0]] // needs rot 1 ('\')
+    },
+    {
+      name: 'Zigzag Hall', par: 4, cols: 7, rows: 5,
+      emitter: { r: 0, c: 0, dir: 0 },
+      walls: [[1, 2], [2, 2], [3, 4], [1, 4]],
+      altars: [[4, 1]],
+      mirrors: [[0, 3, 0], [3, 3, 1], [3, 1, 1]]
+    },
+    {
+      name: 'Twin Altars', par: 4, cols: 8, rows: 5,
+      emitter: { r: 2, c: 0, dir: 0 },
+      walls: [[1, 4], [3, 4]],
+      altars: [[0, 3], [4, 3]],
+      mirrors: [],
+      splitters: [[2, 3, 0]] // rot 0 splits Up+Down when hit from Left!
+    },
+    {
+      name: 'Prism Vault', par: 5, cols: 8, rows: 5,
+      emitter: { r: 0, c: 1, dir: 1 },
+      walls: [[2, 2], [2, 3], [1, 5], [3, 5]],
+      altars: [[0, 6], [4, 6]],
+      mirrors: [[3, 1, 1], [3, 4, 0], [1, 4, 0], [0, 4, 1]],
+      splitters: [[2, 4, 1]]
+    },
+    {
+      name: 'Crossroads', par: 6, cols: 8, rows: 6,
+      emitter: { r: 2, c: 0, dir: 0 },
+      walls: [[0, 3], [1, 3], [4, 3], [5, 3], [2, 5]],
+      altars: [[0, 6], [5, 6]],
+      mirrors: [[0, 4, 0], [5, 4, 1], [2, 2, 0]],
+      splitters: [[2, 4, 2]]
+    },
+    {
+      name: 'Sunstone Maze', par: 7, cols: 9, rows: 6,
+      emitter: { r: 5, c: 0, dir: 0 },
+      walls: [[1, 2], [2, 2], [3, 2], [3, 4], [3, 5], [1, 6]],
+      altars: [[0, 8], [4, 7]],
+      mirrors: [[5, 3, 1], [1, 3, 0], [1, 7, 0], [0, 7, 1]],
+      splitters: [[1, 5, 1]]
+    },
+    {
+      name: 'Tri-Rune Forge', par: 7, cols: 9, rows: 6,
+      emitter: { r: 0, c: 4, dir: 1 },
+      walls: [[2, 2], [2, 6], [4, 4]],
+      altars: [[5, 1], [5, 7], [1, 7]],
+      mirrors: [[3, 1, 0], [3, 7, 1]],
+      splitters: [[3, 4, 1], [3, 7, 0]]
+    },
+    {
+      name: 'Citadel Core', par: 9, cols: 9, rows: 6,
+      emitter: { r: 2, c: 0, dir: 0 },
+      walls: [[1, 2], [3, 2], [2, 5], [0, 6], [4, 6]],
+      altars: [[0, 8], [5, 8], [0, 3]],
+      mirrors: [[2, 1, 0], [0, 1, 1], [5, 4, 1], [1, 7, 0], [0, 7, 1]],
+      splitters: [[2, 3, 1], [2, 4, 2], [2, 7, 0]]
+    }
+  ];
+
+  let selectedLvl = 0, curLvl = 0, moves = 0, inPlay = false, cleared = false;
+  let grid = [], beams = [], litAltars = 0, totalAltars = 0;
+  let records = {};
+  try { records = JSON.parse(localStorage.getItem('dk:runeforge-records') || '{}'); } catch(e) {}
+
+  function renderMenu() {
+    const g = document.getElementById('lvl-grid');
+    g.innerHTML = '';
+    LEVELS.forEach((l, i) => {
+      const c = document.createElement('div');
+      c.className = `lvl-card${i === selectedLvl ? ' selected' : ''}`;
+      const st = records[i];
+      c.innerHTML = `<div style="font-weight:900;color:#fbbf24;font-size:12px;">CHAMBER ${i + 1}</div><div style="font-size:10.5px;margin:3px 0;">${l.name}</div><div style="font-size:10px;color:#34d399;">${st ? '⭐'.repeat(st) : `Par ${l.par}`}</div>`;
+      c.addEventListener('click', () => { selectedLvl = i; renderMenu(); });
+      g.appendChild(c);
+    });
+  }
+
+  function loadLevel(idx) {
+    curLvl = idx;
+    const L = LEVELS[idx];
+    grid = Array.from({ length: L.rows }, () => Array.from({ length: L.cols }, () => ({ type: 'empty', rot: 0, lit: false })));
+    L.walls.forEach(([r, c]) => { grid[r][c] = { type: 'wall' }; });
+    L.altars.forEach(([r, c]) => { grid[r][c] = { type: 'altar', lit: false }; });
+    (L.mirrors || []).forEach(([r, c, rot]) => { grid[r][c] = { type: 'mirror', rot: rot % 2 }; });
+    (L.splitters || []).forEach(([r, c, rot]) => { grid[r][c] = { type: 'splitter', rot: rot % 4 }; });
+    grid[L.emitter.r][L.emitter.c] = { type: 'emitter', dir: L.emitter.dir };
+
+    totalAltars = L.altars.length;
+    moves = 0; cleared = false; inPlay = true;
+    recalcBeams();
+    updateHUD();
+  }
+
+  function recalcBeams() {
+    const L = LEVELS[curLvl];
+    beams = [];
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) if (grid[r][c].type === 'altar') grid[r][c].lit = false;
+
+    const visited = new Set();
+    const queue = [{ r: L.emitter.r, c: L.emitter.c, dir: L.emitter.dir }];
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      const key = `${cur.r},${cur.c},${cur.dir}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+
+      const nr = cur.r + DY[cur.dir];
+      const nc = cur.c + DX[cur.dir];
+      if (nr < 0 || nr >= L.rows || nc < 0 || nc >= L.cols) {
+        beams.push({ r1: cur.r, c1: cur.c, r2: cur.r + DY[cur.dir] * 0.5, c2: cur.c + DX[cur.dir] * 0.5 });
+        continue;
+      }
+
+      const cell = grid[nr][nc];
+      if (cell.type === 'wall') {
+        beams.push({ r1: cur.r, c1: cur.c, r2: nr - DY[cur.dir] * 0.35, c2: nc - DX[cur.dir] * 0.35 });
+        continue;
+      }
+
+      beams.push({ r1: cur.r, c1: cur.c, r2: nr, c2: nc });
+
+      if (cell.type === 'altar') {
+        cell.lit = true;
+        queue.push({ r: nr, c: nc, dir: cur.dir });
+      } else if (cell.type === 'mirror') {
+        // rot 0: '/' (0->3, 3->0, 1->2, 2->1); rot 1: '\' (0->1, 1->0, 2->3, 3->2)
+        const map0 = [3, 2, 1, 0];
+        const map1 = [1, 0, 3, 2];
+        const nd = cell.rot === 0 ? map0[cur.dir] : map1[cur.dir];
+        queue.push({ r: nr, c: nc, dir: nd });
+      } else if (cell.type === 'splitter') {
+        // Splits perpendicular + passes through or T-splits
+        const d1 = (cur.dir + 1) % 4;
+        const d2 = (cur.dir + 3) % 4;
+        if (cell.rot % 2 === 0) {
+          queue.push({ r: nr, c: nc, dir: d1 });
+          queue.push({ r: nr, c: nc, dir: d2 });
+        } else {
+          queue.push({ r: nr, c: nc, dir: cur.dir });
+          queue.push({ r: nr, c: nc, dir: d1 });
+        }
+      } else {
+        queue.push({ r: nr, c: nc, dir: cur.dir });
+      }
+    }
+
+    litAltars = 0;
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) if (grid[r][c].type === 'altar' && grid[r][c].lit) litAltars++;
+
+    if (litAltars === totalAltars && inPlay && !cleared) {
+      cleared = true;
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.07), i * 60));
+      const stars = moves <= L.par ? 3 : (moves <= L.par + 3 ? 2 : 1);
+      records[curLvl] = Math.max(records[curLvl] || 0, stars);
+      try { localStorage.setItem('dk:runeforge-records', JSON.stringify(records)); } catch(e) {}
+      const totalScore = Object.values(records).reduce((a, b) => a + b * 500, 0);
+      try { window.parent.postMessage({ type: 'dk:gameover', score: totalScore }, '*'); } catch(e) {}
+
+      document.getElementById('cl-sub').textContent = `${L.name} completed!`;
+      document.getElementById('cl-moves').textContent = `${moves} (Par ${L.par})`;
+      document.getElementById('cl-stars').textContent = '⭐'.repeat(stars);
+      document.getElementById('btn-next').textContent = curLvl < LEVELS.length - 1 ? '▶ Next Chamber' : '↺ Play Again';
+      setTimeout(() => document.getElementById('overlay-clear').classList.remove('hidden'), 380);
+    }
+  }
+
+  function updateHUD() {
+    const L = LEVELS[curLvl];
+    document.getElementById('hud-lvl').textContent = `LEVEL ${curLvl + 1} / ${LEVELS.length}`;
+    document.getElementById('hud-name').textContent = L.name;
+    document.getElementById('hud-runes').textContent = `${litAltars} / ${totalAltars}`;
+    document.getElementById('hud-moves').textContent = `${moves}`;
+  }
+
+  function getLayout() {
+    const L = LEVELS[curLvl];
+    const tile = Math.min(Math.floor(760 / L.cols), Math.floor(420 / L.rows));
+    const ox = (V_W - tile * L.cols) * 0.5;
+    const oy = (V_H - tile * L.rows) * 0.5 + 18;
+    return { tile, ox, oy, L };
+  }
+
+  function draw(time) {
+    requestAnimationFrame(draw);
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, V_W, V_H);
+
+    const { tile, ox, oy, L } = getLayout();
+
+    // Tiles
+    for (let r = 0; r < L.rows; r++) {
+      for (let c = 0; c < L.cols; c++) {
+        const x = ox + c * tile, y = oy + r * tile;
+        const cell = grid[r][c];
+        ctx.fillStyle = cell.type === 'wall' ? '#334155' : '#1e293b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.fillRect(x, y, tile, tile);
+        ctx.strokeRect(x, y, tile, tile);
+
+        if (cell.type === 'wall') {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(x + 6, y + 6, tile - 12, tile - 12);
+        }
+      }
+    }
+
+    // Light Beams
+    const pulse = 8 + Math.sin(time * 0.008) * 2.5;
+    beams.forEach(b => {
+      const x1 = ox + (b.c1 + 0.5) * tile, y1 = oy + (b.r1 + 0.5) * tile;
+      const x2 = ox + (b.c2 + 0.5) * tile, y2 = oy + (b.r2 + 0.5) * tile;
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+      ctx.lineWidth = pulse + 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    });
+
+    // Interactive Crystals & Altars
+    for (let r = 0; r < L.rows; r++) {
+      for (let c = 0; c < L.cols; c++) {
+        const cx = ox + (c + 0.5) * tile, cy = oy + (r + 0.5) * tile;
+        const cell = grid[r][c];
+        if (cell.type === 'emitter') {
+          ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(cx, cy, tile * 0.28, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(cx, cy, tile * 0.14, 0, Math.PI * 2); ctx.fill();
+        } else if (cell.type === 'altar') {
+          ctx.fillStyle = cell.lit ? '#10b981' : '#475569';
+          ctx.strokeStyle = cell.lit ? '#a7f3d0' : '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - tile * 0.28); ctx.lineTo(cx + tile * 0.28, cy);
+          ctx.lineTo(cx, cy + tile * 0.28); ctx.lineTo(cx - tile * 0.28, cy);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (cell.type === 'mirror') {
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+          const d = tile * 0.3;
+          ctx.beginPath();
+          if (cell.rot === 0) { ctx.moveTo(cx - d, cy + d); ctx.lineTo(cx + d, cy - d); }
+          else { ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); }
+          ctx.stroke();
+        } else if (cell.type === 'splitter') {
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+          ctx.beginPath(); ctx.arc(cx, cy, tile * 0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+          const d = tile * 0.26;
+          ctx.beginPath();
+          if (cell.rot % 2 === 0) { ctx.moveTo(cx, cy - d); ctx.lineTo(cx, cy + d); }
+          else { ctx.moveTo(cx - d, cy); ctx.lineTo(cx + d, cy); ctx.moveTo(cx, cy - d); ctx.lineTo(cx, cy + d); }
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    initAudio();
+    if (!inPlay || cleared) return;
+    rect = canvas.getBoundingClientRect();
+    const vx = (e.clientX - rect.left) / (rect.width / V_W);
+    const vy = (e.clientY - rect.top) / (rect.height / V_H);
+    const { tile, ox, oy, L } = getLayout();
+    const c = Math.floor((vx - ox) / tile);
+    const r = Math.floor((vy - oy) / tile);
+    if (r >= 0 && r < L.rows && c >= 0 && c < L.cols) {
+      const cell = grid[r][c];
+      if (cell.type === 'mirror') {
+        cell.rot = (cell.rot + 1) % 2;
+        moves++; tone(520, 0.06, 'sine', 0.06, 680);
+        recalcBeams(); updateHUD();
+      } else if (cell.type === 'splitter') {
+        cell.rot = (cell.rot + 1) % 2;
+        moves++; tone(620, 0.06, 'triangle', 0.06, 780);
+        recalcBeams(); updateHUD();
+      }
+    }
+  });
+
+  renderMenu();
+  loadLevel(0); inPlay = false;
+  document.getElementById('btn-play').addEventListener('click', () => {
+    initAudio(); document.getElementById('overlay-menu').classList.add('hidden'); loadLevel(selectedLvl);
+  });
+  document.getElementById('btn-next').addEventListener('click', () => {
+    document.getElementById('overlay-clear').classList.add('hidden');
+    loadLevel(curLvl < LEVELS.length - 1 ? curLvl + 1 : 0);
+  });
+  document.getElementById('btn-cl-menu').addEventListener('click', () => {
+    document.getElementById('overlay-clear').classList.add('hidden');
+    inPlay = false; renderMenu(); document.getElementById('overlay-menu').classList.remove('hidden');
+  });
+  document.getElementById('btn-menu-open').addEventListener('click', () => {
+    inPlay = false; renderMenu(); document.getElementById('overlay-menu').classList.remove('hidden');
+  });
+  document.getElementById('btn-restart').addEventListener('click', () => loadLevel(curLvl));
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    soundOn = !soundOn; try { localStorage.setItem('dk:runeforge-sound', String(soundOn)); } catch(e) {}
+    document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+  });
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+
+  window.addEventListener('message', e => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'dk:restart') loadLevel(curLvl);
+    else if (e.data.type === 'dk:resize') resize();
+  });
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DRIFT CANYON — 4-Track Rally Drift Racer — DevKitra</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; background: #431407; color: #fffbeb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; touch-action: none; box-shadow: 0 0 60px rgba(0,0,0,0.85); }
+    .hud {
+      position: absolute; top: 0; left: 0; right: 0; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 20; gap: 8px;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; flex-wrap: wrap; }
+    .chip {
+      background: rgba(28, 12, 6, 0.88); border: 1.5px solid rgba(251, 146, 60, 0.4);
+      border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 800; display: inline-flex; gap: 6px;
+    }
+    .val { color: #fbbf24; font-variant-numeric: tabular-nums; }
+    .btn-hud {
+      background: rgba(28, 12, 6, 0.88); border: 1.5px solid rgba(251, 146, 60, 0.4);
+      color: #fffbeb; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .mobile-pad {
+      position: absolute; bottom: 18px; left: 16px; right: 16px;
+      display: none; justify-content: space-between; z-index: 25; pointer-events: none;
+    }
+    .m-grp { display: flex; gap: 10px; pointer-events: auto; }
+    .m-btn {
+      width: 60px; height: 60px; border-radius: 14px; background: rgba(28, 12, 6, 0.85);
+      border: 2px solid rgba(251, 191, 36, 0.5); color: #fef3c7; font-size: 18px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; touch-action: none;
+    }
+    @media (hover: none) and (pointer: coarse) { .mobile-pad { display: flex; } }
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(28, 12, 6, 0.86);
+      backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal-card {
+      background: linear-gradient(180deg, #7c2d12 0%, #431407 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.45); border-radius: 20px;
+      padding: 26px 28px; max-width: 600px; width: 100%; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+    .modal-card h1 { font-size: 32px; font-weight: 900; letter-spacing: 3px; color: #fef08a; margin-bottom: 6px; }
+    .sub { font-size: 13.5px; color: #fed7aa; margin-bottom: 18px; line-height: 1.5; }
+    .track-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+    .track-card {
+      background: rgba(0,0,0,0.28); border: 1.5px solid rgba(251,191,36,0.25);
+      border-radius: 12px; padding: 12px; cursor: pointer; transition: all 0.15s;
+    }
+    .track-card:hover { border-color: #fef08a; transform: translateY(-2px); }
+    .track-card.selected { border-color: #fef08a; background: rgba(251, 191, 36, 0.2); }
+    .btn-primary {
+      background: linear-gradient(135deg, #fde047, #f59e0b); border: none; color: #431407;
+      font-size: 15px; font-weight: 900; padding: 12px 28px; border-radius: 999px; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #9a3412; border: 1px solid rgba(255,255,255,0.2); color: #fffbeb;
+      font-size: 14px; font-weight: 700; padding: 11px 22px; border-radius: 999px; cursor: pointer;
+    }
+    .actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 9px 14px; background: rgba(0,0,0,0.25); border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="hud-group">
+      <div class="chip"><span id="hud-track">TRACK 1</span><span class="val" id="hud-lap">LAP 1 / 3</span></div>
+      <div class="chip"><span>NITRO</span><span class="val" id="hud-nitro">0%</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="chip"><span>TIME</span><span class="val" id="hud-time">0.0s</span></div>
+      <div class="chip"><span>SCORE</span><span class="val" id="hud-score">0</span></div>
+      <button type="button" class="btn-hud" id="btn-restart" title="Restart [R]">↺</button>
+      <button type="button" class="btn-hud" id="btn-sound" title="Sound">🔊</button>
+    </div>
+  </div>
+
+  <div class="mobile-pad">
+    <div class="m-grp">
+      <button type="button" class="m-btn" id="m-left">◀</button>
+      <button type="button" class="m-btn" id="m-right">▶</button>
+    </div>
+    <div class="m-grp">
+      <button type="button" class="m-btn" id="m-drift" style="font-size:12px;">DRIFT</button>
+      <button type="button" class="m-btn" id="m-gas" style="background:rgba(245,158,11,0.85);color:#431407;font-size:12px;">GAS</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="overlay-menu">
+    <div class="modal-card">
+      <h1>DRIFT CANYON</h1>
+      <p class="sub">Slide around hairpin turns, charge Nitro by drifting, hit Boost Pads, and beat the 3-Lap Rally Clock against Rival AI!</p>
+      <div class="track-grid" id="track-grid"></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-play">🏁 Start Race</button>
+      </div>
+      <div style="margin-top:16px;font-size:12px;color:#fed7aa;">
+        Gas/Brake: <strong>W/S</strong> or <strong>↑/↓</strong> • Steer: <strong>A/D</strong> or <strong>←/→</strong> • Drift &amp; Nitro: <strong>SPACE / SHIFT</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="overlay-finish">
+    <div class="modal-card">
+      <h2 style="font-size:28px;font-weight:900;color:#fef08a;margin-bottom:6px;">RACE FINISHED!</h2>
+      <p class="sub" id="fin-sub">Checkered flag!</p>
+      <div class="stat-row"><span>Finish Time</span><strong id="fin-time">0.0s</strong></div>
+      <div class="stat-row"><span>Position</span><strong id="fin-pos" style="color:#34d399;">1st</strong></div>
+      <div class="stat-row"><span>Total Score</span><strong id="fin-score" style="color:#fbbf24;">0</strong></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-next">▶ Next Track</button>
+        <button type="button" class="btn-secondary" id="btn-menu">☰ Tracks</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const V_W = 960, V_H = 560;
+  let scale = 1;
+
+  function resize() {
+    const pw = window.innerWidth, ph = window.innerHeight, asp = V_W / V_H;
+    let tw = pw, th = pw / asp;
+    if (th > ph) { th = ph; tw = ph * asp; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(tw * dpr); canvas.height = Math.floor(th * dpr);
+    canvas.style.width = tw + 'px'; canvas.style.height = th + 'px';
+    scale = (tw * dpr) / V_W;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let audioCtx = null, soundOn = true;
+  try { const s = localStorage.getItem('dk:drift-canyon-sound'); if (s !== null) soundOn = s === 'true'; } catch(e) {}
+  function initAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(f, d, type = 'sine', v = 0.05, ef = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, now);
+      if (ef) o.frequency.exponentialRampToValueAtTime(Math.max(20, ef), now + d);
+      g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + d);
+    } catch(e) {}
+  }
+
+  const TRACKS = [
+    { name: 'Red Rock Canyon', ground: '#9a3412', inner: '#7c2d12', curb: '#fef08a', rx: 330, ry: 185, aiSpd: 1.05 },
+    { name: 'Alpine Switchbacks', ground: '#065f46', inner: '#064e3b', curb: '#e2e8f0', rx: 350, ry: 195, aiSpd: 1.15 },
+    { name: 'Sakura Valley', ground: '#831843', inner: '#500724', curb: '#fbcfe8', rx: 320, ry: 180, aiSpd: 1.25 },
+    { name: 'Midnight Circuit', ground: '#1e293b', inner: '#0f172a', curb: '#38bdf8', rx: 360, ry: 195, aiSpd: 1.35 }
+  ];
+
+  let selectedTrack = 0, curTrack = 0, inPlay = false, finished = false;
+  let lap = 1, raceTime = 0, score = 0, nitro = 0, boostTimer = 0;
+  let car = { x: 480, y: 465, ang: 0, spd: 0, drift: 0 };
+  let rival = { ang: -Math.PI * 0.5, spd: 1.1, lap: 1 };
+  let lastAngle = Math.PI * 0.5;
+  let skids = [], dust = [], coins = [];
+  const keys = {};
+  let bestScore = 0, medals = {};
+  try {
+    bestScore = parseInt(localStorage.getItem('dk:drift-canyon-best') || '0', 10);
+    medals = JSON.parse(localStorage.getItem('dk:drift-canyon-medals') || '{}');
+  } catch(e) {}
+
+  function renderMenu() {
+    const g = document.getElementById('track-grid');
+    g.innerHTML = '';
+    TRACKS.forEach((t, i) => {
+      const c = document.createElement('div');
+      c.className = `track-card${i === selectedTrack ? ' selected' : ''}`;
+      c.innerHTML = `<div style="font-weight:900;color:#fef08a;font-size:13px;">TRACK ${i + 1}</div><div style="font-size:12px;margin:4px 0;">${t.name}</div><div style="font-size:11px;color:#34d399;">${medals[i] ? `🏆 ${medals[i]}` : '3 Laps'}</div>`;
+      c.addEventListener('click', () => { selectedTrack = i; renderMenu(); });
+      g.appendChild(c);
+    });
+  }
+
+  function startTrack(idx) {
+    curTrack = idx;
+    const t = TRACKS[idx];
+    car = { x: 480, y: 280 + t.ry, ang: 0, spd: 0, drift: 0 };
+    rival = { ang: Math.PI * 0.5, spd: t.aiSpd, lap: 1 };
+    lastAngle = Math.PI * 0.5;
+    lap = 1; raceTime = 0; score = 0; nitro = 0; boostTimer = 0;
+    skids = []; dust = [];
+    coins = Array.from({ length: 8 }, (_, k) => {
+      const a = (k / 8) * Math.PI * 2;
+      return { x: 480 + Math.cos(a) * t.rx, y: 280 + Math.sin(a) * t.ry, got: false };
+    });
+    inPlay = true; finished = false;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('hud-track').textContent = TRACKS[curTrack].name.toUpperCase();
+    document.getElementById('hud-lap').textContent = `LAP ${Math.min(3, lap)} / 3`;
+    document.getElementById('hud-nitro').textContent = `${Math.round(nitro)}%`;
+    document.getElementById('hud-time').textContent = `${raceTime.toFixed(1)}s`;
+    document.getElementById('hud-score').textContent = score.toLocaleString();
+  }
+
+  function update(dt) {
+    if (!inPlay || finished) return;
+    raceTime += dt;
+    const t = TRACKS[curTrack];
+
+    // Controls
+    const gas = keys['ArrowUp'] || keys['KeyW'];
+    const brake = keys['ArrowDown'] || keys['KeyS'];
+    const left = keys['ArrowLeft'] || keys['KeyA'];
+    const right = keys['ArrowRight'] || keys['KeyD'];
+    const drifting = keys['Space'] || keys['ShiftLeft'] || keys['ShiftRight'];
+
+    if (boostTimer > 0) boostTimer -= dt;
+    const maxSpd = boostTimer > 0 ? 460 : 320;
+    if (gas) car.spd = Math.min(maxSpd, car.spd + 360 * dt);
+    else if (brake) car.spd = Math.max(-120, car.spd - 400 * dt);
+    else car.spd *= Math.pow(0.2, dt);
+
+    const turnRate = (drifting ? 3.4 : 2.5) * (car.spd / 280);
+    if (left) car.ang -= turnRate * dt;
+    if (right) car.ang += turnRate * dt;
+
+    if (drifting && (left || right) && car.spd > 140) {
+      nitro = Math.min(100, nitro + 48 * dt);
+      score += Math.round(40 * dt);
+      skids.push({ x: car.x, y: car.y, life: 3.0 });
+      if (skids.length > 200) skids.shift();
+      dust.push({ x: car.x, y: car.y, r: 5, life: 0.35 });
+    } else if (!drifting && nitro >= 60) {
+      boostTimer = 1.4;
+      nitro = 0;
+      tone(440, 0.2, 'sawtooth', 0.08, 880);
+    }
+
+    car.x += Math.cos(car.ang) * car.spd * dt;
+    car.y += Math.sin(car.ang) * car.spd * dt;
+
+    // Keep near elliptical track (off-road slows down)
+    const nx = (car.x - 480) / t.rx;
+    const ny = (car.y - 280) / t.ry;
+    const ell = Math.hypot(nx, ny);
+    if (ell > 1.18 || ell < 0.82) car.spd *= Math.pow(0.25, dt);
+    car.x = Math.max(30, Math.min(V_W - 30, car.x));
+    car.y = Math.max(30, Math.min(V_H - 30, car.y));
+
+    // Coins
+    coins.forEach(c => {
+      if (!c.got && Math.hypot(car.x - c.x, car.y - c.y) < 26) {
+        c.got = true; score += 200;
+        tone(980, 0.09, 'sine', 0.06, 1480);
+      }
+    });
+
+    // Lap detection (crossing bottom center X=480, angle ~ PI/2)
+    const curAng = Math.atan2((car.y - 280) / t.ry, (car.x - 480) / t.rx);
+    if (lastAngle > 1.2 && curAng < -1.2) { /* wrap */ }
+    if (lastAngle < 1.57 && curAng >= 1.57 && car.x > 460 && car.x < 520 && car.y > 280) {
+      lap++;
+      coins.forEach(c => { c.got = false; });
+      tone(660, 0.14, 'triangle', 0.07, 990);
+      if (lap > 3) {
+        finished = true;
+        const beatRival = rival.lap <= 3;
+        const pts = Math.round(score + Math.max(500, (90 - raceTime) * 40) + (beatRival ? 1000 : 0));
+        score = pts;
+        if (score > bestScore) { bestScore = score; try { localStorage.setItem('dk:drift-canyon-best', String(bestScore)); } catch(e) {} }
+        medals[curTrack] = beatRival ? '1st 🥇' : '2nd 🥈';
+        try { localStorage.setItem('dk:drift-canyon-medals', JSON.stringify(medals)); } catch(e) {}
+        try { window.parent.postMessage({ type: 'dk:gameover', score }, '*'); } catch(e) {}
+        document.getElementById('fin-time').textContent = `${raceTime.toFixed(1)}s`;
+        document.getElementById('fin-pos').textContent = beatRival ? '1st Place 🥇' : '2nd Place 🥈';
+        document.getElementById('fin-score').textContent = score.toLocaleString();
+        document.getElementById('btn-next').textContent = curTrack < TRACKS.length - 1 ? '▶ Next Track' : '↺ Race Again';
+        setTimeout(() => document.getElementById('overlay-finish').classList.remove('hidden'), 350);
+      }
+    }
+    lastAngle = curAng;
+
+    // Rival AI
+    rival.ang += rival.spd * dt;
+    if (rival.ang > Math.PI * 2.5) { rival.ang -= Math.PI * 2; rival.lap++; }
+
+    for (let i = skids.length - 1; i >= 0; i--) { skids[i].life -= dt; if (skids[i].life <= 0) skids.splice(i, 1); }
+    for (let i = dust.length - 1; i >= 0; i--) { dust[i].life -= dt; if (dust[i].life <= 0) dust.splice(i, 1); }
+    updateHUD();
+  }
+
+  function draw() {
+    requestAnimationFrame(draw);
+    const now = performance.now();
+    const dt = Math.min(0.03, (now - (draw.last || now)) / 1000);
+    draw.last = now;
+    update(dt);
+
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    const t = TRACKS[curTrack];
+    ctx.fillStyle = t.ground;
+    ctx.fillRect(0, 0, V_W, V_H);
+
+    // Track Curb & Asphalt
+    ctx.strokeStyle = t.curb; ctx.lineWidth = 104;
+    ctx.beginPath(); ctx.ellipse(480, 280, t.rx, t.ry, 0, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 90;
+    ctx.beginPath(); ctx.ellipse(480, 280, t.rx, t.ry, 0, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.setLineDash([14, 14]);
+    ctx.beginPath(); ctx.ellipse(480, 280, t.rx, t.ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Finish Line
+    ctx.fillStyle = '#ffffff';
+    for (let y = 0; y < 88; y += 11) {
+      ctx.fillStyle = (y / 11) % 2 === 0 ? '#ffffff' : '#0f172a';
+      ctx.fillRect(475, 280 + t.ry - 44 + y, 10, 11);
+    }
+
+    // Skids & Dust
+    skids.forEach(s => { ctx.globalAlpha = Math.min(0.5, s.life * 0.2); ctx.fillStyle = '#0f172a'; ctx.fillRect(s.x - 4, s.y - 4, 8, 8); });
+    ctx.globalAlpha = 1;
+    dust.forEach(d => { ctx.globalAlpha = d.life * 2; ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalAlpha = 1;
+
+    // Coins
+    coins.forEach(c => {
+      if (c.got) return;
+      ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🪙', c.x, c.y);
+    });
+
+    // Rival Car
+    const rx = 480 + Math.cos(rival.ang) * t.rx;
+    const ry = 280 + Math.sin(rival.ang) * t.ry;
+    ctx.save(); ctx.translate(rx, ry); ctx.rotate(rival.ang + Math.PI * 0.5);
+    ctx.fillStyle = '#3b82f6'; ctx.fillRect(-16, -9, 32, 18);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-3, -7, 10, 14);
+    ctx.restore();
+
+    // Player Rally Car
+    ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.ang);
+    if (boostTimer > 0) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(-34, 0); ctx.lineTo(-18, 6); ctx.fill();
+    }
+    ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#fef2f2'; ctx.lineWidth = 1.5;
+    ctx.fillRect(-18, -10, 36, 20); ctx.strokeRect(-18, -10, 36, 20);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-3, -8, 11, 16);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.addEventListener('keydown', e => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'KeyR') startTrack(curTrack);
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  const hold = (id, code) => {
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); keys[code] = true; });
+    el.addEventListener('pointerup', () => { keys[code] = false; });
+    el.addEventListener('pointercancel', () => { keys[code] = false; });
+  };
+  hold('m-left', 'ArrowLeft'); hold('m-right', 'ArrowRight');
+  hold('m-gas', 'ArrowUp'); hold('m-drift', 'Space');
+
+  renderMenu();
+  document.getElementById('btn-play').addEventListener('click', () => {
+    initAudio(); document.getElementById('overlay-menu').classList.add('hidden'); startTrack(selectedTrack);
+  });
+  document.getElementById('btn-next').addEventListener('click', () => {
+    document.getElementById('overlay-finish').classList.add('hidden');
+    startTrack(curTrack < TRACKS.length - 1 ? curTrack + 1 : 0);
+  });
+  document.getElementById('btn-menu').addEventListener('click', () => {
+    document.getElementById('overlay-finish').classList.add('hidden');
+    inPlay = false; renderMenu(); document.getElementById('overlay-menu').classList.remove('hidden');
+  });
+  document.getElementById('btn-restart').addEventListener('click', () => startTrack(curTrack));
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    soundOn = !soundOn; try { localStorage.setItem('dk:drift-canyon-sound', String(soundOn)); } catch(e) {}
+    document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+  });
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+
+  window.addEventListener('message', e => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'dk:restart') startTrack(curTrack);
+    else if (e.data.type === 'dk:resize') resize();
+    else if (e.data.type === 'dk:keydown') keys[e.data.code] = true;
+    else if (e.data.type === 'dk:keyup') keys[e.data.code] = false;
+  });
+
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

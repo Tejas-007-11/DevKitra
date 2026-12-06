@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="400" height="250">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#bg)"/>
+  <!-- Temple Grid -->
+  <g stroke="#334155" stroke-width="1.5" fill="#1e293b">
+    <rect x="80" y="40" width="60" height="60" rx="6"/>
+    <rect x="140" y="40" width="60" height="60" rx="6"/>
+    <rect x="200" y="40" width="60" height="60" rx="6"/>
+    <rect x="260" y="40" width="60" height="60" rx="6"/>
+    <rect x="80" y="100" width="60" height="60" rx="6"/>
+    <rect x="140" y="100" width="60" height="60" rx="6"/>
+    <rect x="200" y="100" width="60" height="60" rx="6"/>
+    <rect x="260" y="100" width="60" height="60" rx="6"/>
+  </g>
+  <!-- Golden Light Beam -->
+  <polyline points="110,70 290,70 290,130 170,130" fill="none" stroke="#f59e0b" stroke-width="10" opacity="0.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="110,70 290,70 290,130 170,130" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Emitter -->
+  <circle cx="110" cy="70" r="16" fill="#f59e0b" stroke="#fef08a" stroke-width="2.5"/>
+  <!-- Mirror 1 -->
+  <line x1="274" y1="54" x2="306" y2="86" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+  <!-- Mirror 2 -->
+  <line x1="306" y1="114" x2="274" y2="146" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+  <!-- Lit Rune Altar -->
+  <polygon points="170,112 188,130 170,148 152,130" fill="#10b981" stroke="#a7f3d0" stroke-width="2.5"/>
+  <text x="200" y="226" fill="#fef3c7" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="900" letter-spacing="3" text-anchor="middle">RUNEFORGE</text>
+</svg>

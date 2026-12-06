@@ -32,16 +32,28 @@ const GAME_META_OVERRIDES = {
     title: 'Block Drop (Tetris) — Free Classic Puzzle Game | DevKitra',
     description: 'Play Block Drop (Tetris) free online in your browser. Rotate tetrominoes, hold pieces, and clear 4-line combos on desktop or mobile.',
   },
+  'starlight-golf': {
+    title: 'Starlight Golf — Free Online 6-Hole Mini-Golf | DevKitra',
+    description: 'Play Starlight Golf free online. Aim slingshot putts, bank off bumpers, dodge water hazards, and sink 6 handcrafted holes under par.',
+  },
+  'runeforge': {
+    title: 'RUNEFORGE — Free Crystal Light Beam Puzzle | DevKitra',
+    description: 'Play RUNEFORGE free online. Rotate mirrors and splitters to guide golden sunbeams across 8 ancient temple puzzle chambers.',
+  },
+  'drift-canyon': {
+    title: 'Drift Canyon — Free Arcade Rally Drift Racer | DevKitra',
+    description: 'Play Drift Canyon free online. Slide through 4 rally tracks, charge Nitro boosts by drifting, and beat rival AI across 3 laps.',
+  },
 };
 
 export const STATIC_PAGES_META = {
   '/': {
     title: 'DevKitra — Free Online Games | Play Instant Browser Games No Download',
-    description: 'Play 15 free instant browser games online on DevKitra. Enjoy original arcade, puzzle, retro, action, and reflex games with zero downloads, no accounts, and no paywalls.',
+    description: 'Play 18 free instant browser games online on DevKitra. Enjoy original arcade, puzzle, racing, sports, and action games with zero downloads and no accounts.',
   },
   '/explore': {
     title: `All Free Online Games | Play in Browser | ${SITE_SHORT}`,
-    description: 'Explore the complete library of 15 free online browser games on DevKitra. Play instant arcade, puzzle, runner, and reflex titles on desktop and mobile.',
+    description: 'Explore the complete library of 18 free online browser games on DevKitra. Play instant arcade, puzzle, racing, sports, and action titles.',
   },
   '/about': {
     title: 'About DevKitra — Free Instant Online Games & Arcade Platform',
