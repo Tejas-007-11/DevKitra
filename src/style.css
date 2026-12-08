@@ -67,21 +67,21 @@ ul, ol { list-style: none; }
 
 html.light {
   color-scheme: light;
-  --dk-bg: #f8fafc;
-  --dk-surface: #ffffff;
-  --dk-surface-raised: #f1f5f9;
+  --dk-bg: #f3f6fb;
+  --dk-surface: rgba(255, 255, 255, 0.9);
+  --dk-surface-raised: #eef2f8;
   --dk-card: #ffffff;
   --dk-card-hover: #f8fafc;
-  --dk-line: #e2e8f0;
-  --dk-line-light: #cbd5e1;
+  --dk-line: rgba(15, 23, 42, 0.08);
+  --dk-line-light: rgba(37, 99, 235, 0.24);
   --dk-ink: #0f172a;
   --dk-ink-soft: #475569;
   --dk-quiet: #64748b;
   --dk-primary: #2563eb;
   --dk-primary-hover: #1d4ed8;
-  --dk-primary-soft: rgba(37, 99, 235, 0.08);
-  --dk-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.08);
-  --dk-shadow-sm: 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+  --dk-primary-soft: rgba(37, 99, 235, 0.09);
+  --dk-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.1), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+  --dk-shadow-sm: 0 6px 18px -6px rgba(15, 23, 42, 0.07);
 }
 
 /* ---------- Body Background ---------- */
@@ -91,6 +91,14 @@ body {
   font-family: var(--dk-font);
   font-weight: 400;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+html.light body {
+  background-image:
+    radial-gradient(circle at 15% 8%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 85% 12%, rgba(167, 139, 250, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.06) 0%, transparent 50%);
+  background-attachment: fixed;
 }
 
 ::selection { background: var(--dk-primary); color: #ffffff; }
@@ -318,6 +326,160 @@ html.light .nav-link.active { color: var(--dk-primary); background: var(--dk-pri
   border: 1px solid var(--dk-line);
   padding: 0.25rem 0.65rem;
   border-radius: var(--dk-radius-sm);
+}
+
+/* ---------- Apple Watch (watchOS) Honeycomb Zoom Launcher ---------- */
+.watch-hive-section {
+  margin-top: 1.25rem;
+  background: var(--dk-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--dk-line);
+  border-radius: 28px;
+  padding: 2rem 1.5rem 2.25rem;
+  box-shadow: var(--dk-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  overflow: hidden;
+  position: relative;
+}
+.watch-hive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 920px;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.watch-hive-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--dk-radius-full);
+  background: var(--dk-surface-raised);
+  border: 1px solid var(--dk-line);
+  min-height: 40px;
+  transition: all 0.2s ease;
+}
+.watch-preview-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--dk-ink);
+}
+.watch-preview-genre {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dk-primary);
+  background: var(--dk-primary-soft);
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--dk-radius-full);
+}
+.watch-preview-cta {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--dk-quiet);
+}
+.watch-hive-stage {
+  --bubble-size: 86px;
+  --bubble-gap: 14px;
+  width: 100%;
+  padding: 1.75rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--bubble-gap) * 0.75);
+  touch-action: pan-y;
+}
+.watch-hive-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bubble-gap);
+}
+.watch-hive-row.offset {
+  transform: translateX(calc((var(--bubble-size) + var(--bubble-gap)) * 0.26));
+}
+.watch-bubble {
+  position: relative;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  transform: scale(var(--watch-scale, 1));
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+  will-change: transform;
+  z-index: 1;
+}
+.watch-bubble:hover,
+.watch-bubble:focus-visible,
+.watch-bubble.is-focused {
+  z-index: 10;
+  border-color: var(--dk-primary);
+  box-shadow: 0 18px 38px -8px rgba(37, 99, 235, 0.36), 0 0 0 4px rgba(56, 189, 248, 0.22);
+}
+.watch-bubble img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.watch-bubble-label {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  background: rgba(15, 23, 42, 0.86);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.watch-bubble:hover .watch-bubble-label,
+.watch-bubble:focus-visible .watch-bubble-label,
+.watch-bubble.is-focused .watch-bubble-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 1024px) {
+  .watch-hive-stage {
+    --bubble-size: 72px;
+    --bubble-gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .watch-hive-section {
+    padding: 1.25rem 0.75rem 1.5rem;
+    border-radius: 22px;
+  }
+  .watch-hive-stage {
+    --bubble-size: 56px;
+    --bubble-gap: 8px;
+    padding: 1rem 0;
+  }
+  .watch-hive-row.offset {
+    transform: translateX(0);
+  }
 }
 
 /* ---------- Clean Hero Spotlight Banner ---------- */
@@ -1816,12 +1978,18 @@ html.light .nav-link.active { color: var(--dk-primary); background: var(--dk-pri
 }
 
 /* ---------- Responsive Adjustments ---------- */
+@media (max-width: 1024px) {
+  .game-viewport-wrap {
+    height: clamp(440px, 68dvh, 660px);
+  }
+}
+
 @media (max-width: 900px) {
   .spotlight-card { grid-template-columns: 1fr; }
-  .spotlight-content { padding: 2rem; }
+  .spotlight-content { padding: 1.75rem; }
   .spotlight-media { min-height: 220px; }
   .game-info-grid { grid-template-columns: 1fr; }
-  .game-viewport-wrap { min-height: 400px; }
+  .game-viewport-wrap { min-height: 380px; }
 }
 
 @media (max-width: 640px) {
@@ -1843,7 +2011,7 @@ html.light .nav-link.active { color: var(--dk-primary); background: var(--dk-pri
   }
   .header-search.open input { width: 100%; }
   .game-viewport-wrap {
-    height: clamp(340px, 58vh, 500px);
+    height: clamp(340px, 64dvh, 520px);
     min-height: 300px;
     overscroll-behavior: contain;
   }
@@ -1856,7 +2024,7 @@ html.light .nav-link.active { color: var(--dk-primary); background: var(--dk-pri
     padding: 0.6rem 0.85rem;
   }
   .toolbar-game-title { font-size: 0.95rem; }
-  .game-tool-btn { padding: 0.32rem 0.6rem; font-size: 0.74rem; }
+  .game-tool-btn { padding: 0.4rem 0.68rem; font-size: 0.76rem; min-height: 36px; }
   .hero-intro-banner { padding: 0.75rem 0 0.25rem; }
   .hero-main-title { font-size: 1.85rem; }
   .hero-main-lead { font-size: 0.92rem; }

@@ -309,7 +309,7 @@ function getTheme() {
     const saved = localStorage.getItem('devkitra-theme');
     if (saved === 'dark' || saved === 'light') return saved;
   } catch (_) {}
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return 'light';
 }
 
 /* ------------------------------------------------------------------ */
@@ -687,6 +687,8 @@ function renderHomePage() {
   const reflexPicks = all.filter((g) => ['neon-bastion', 'road-hopper', 'sky-jump', 'snake', 'breakout'].includes(g.id));
   const puzzlePicks = all.filter((g) => ['tetris', '2048', 'memory-match', 'tower-stack'].includes(g.id));
 
+  const watchRows = [all.slice(0, 6), all.slice(6, 12), all.slice(12, 18)].filter((r) => r.length > 0);
+
   return `
     <main class="page-shell home-page">
       <!-- Visible Hero Header: Clear Purpose & Value Proposition -->
@@ -699,16 +701,44 @@ function renderHomePage() {
             <span class="badge-highlight">Zero Installs</span>
           </div>
           <h1 class="hero-main-title">Play Instant Games in Your Browser. <span class="highlight-text">No Installs.</span></h1>
-          <p class="hero-main-lead">Jump directly into 15 original arcade, puzzle, retro, and reflex games. 100% free, lightweight, instant loading on mobile and desktop, with high scores saved automatically.</p>
+          <p class="hero-main-lead">Jump directly into ${all.length} original arcade, puzzle, physics, sports, and action games. 100% free, bright &amp; responsive on phones, tablets, and laptops.</p>
           <div class="hero-highlights-row">
-            <a href="#catalogue-section" class="btn btn-primary" id="hero-explore-cta">Browse 15 Games ↓</a>
+            <a href="#catalogue-section" class="btn btn-primary" id="hero-explore-cta">Browse ${all.length} Games ↓</a>
             <button type="button" class="btn btn-secondary" id="hero-quick-random-btn">${diceSvg()} Surprise Me</button>
             <div class="hero-trust-pills">
               <span class="trust-pill">⚡ Instant Play</span>
-              <span class="trust-pill">🎮 15 Free Games</span>
+              <span class="trust-pill">🎮 ${all.length} Free Games</span>
               <span class="trust-pill">🏆 Score Saving</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Apple Watch (watchOS) Honeycomb Zoom-on-Hover Launcher -->
+      <section class="watch-hive-section" aria-label="Interactive Game Bubble Launcher">
+        <div class="watch-hive-header">
+          <div>
+            <div class="eyebrow">ARCADE HIVE LAUNCHER</div>
+            <h2 style="font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em;">Hover &amp; Tap Any Bubble to Play</h2>
+          </div>
+          <div class="watch-hive-preview" id="watch-hive-preview" aria-live="polite">
+            <span class="watch-preview-title" id="watch-preview-title">${escapeHtml(spotlightGame.title)}</span>
+            <span class="watch-preview-genre" id="watch-preview-genre">${escapeHtml(genre(spotlightGame.genres[0])?.label || 'Arcade')}</span>
+            <span class="watch-preview-cta">Hover to zoom · Click to play ▶</span>
+          </div>
+        </div>
+
+        <div class="watch-hive-stage" id="watch-hive-stage">
+          ${watchRows.map((row, rowIdx) => `
+            <div class="watch-hive-row ${rowIdx % 2 === 1 ? 'offset' : ''}">
+              ${row.map((g) => `
+                <a href="${g.route}" data-nav class="watch-bubble" data-title="${escapeHtml(g.title)}" data-genre="${escapeHtml(genre(g.genres[0])?.label || 'Game')}" aria-label="Play ${escapeHtml(g.title)}">
+                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="86" height="86" decoding="async" />
+                  <span class="watch-bubble-label">${escapeHtml(g.title)}</span>
+                </a>
+              `).join('')}
+            </div>
+          `).join('')}
         </div>
       </section>
 
@@ -724,7 +754,7 @@ function renderHomePage() {
             <p id="spotlight-desc" class="spotlight-desc">${escapeHtml(spotlightGame.description)}</p>
             <div class="spotlight-actions">
               <a href="${spotlightGame.route}" data-nav class="btn btn-primary" id="spotlight-play-btn">Play Now ▶</a>
-              <a href="#catalogue-section" class="btn btn-secondary" id="spotlight-browse-btn">Explore All 15 Games</a>
+              <a href="#catalogue-section" class="btn btn-secondary" id="spotlight-browse-btn">Explore All ${all.length} Games</a>
               <button type="button" class="btn btn-secondary" id="hero-random-btn">${diceSvg()} Surprise Me</button>
             </div>
           </div>
@@ -948,25 +978,78 @@ function setupHeroShowcase() {
     });
   }
 
-  if (!tabs.length) return;
+  if (tabs.length) {
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        playUiSound('switch');
+        tabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
 
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      playUiSound('switch');
-      tabs.forEach((t) => t.classList.remove('active'));
-      tab.classList.add('active');
+        const title = tab.dataset.title;
+        const desc = tab.dataset.desc;
+        const route = tab.dataset.route;
+        const thumb = tab.dataset.thumb;
 
-      const title = tab.dataset.title;
-      const desc = tab.dataset.desc;
-      const route = tab.dataset.route;
-      const thumb = tab.dataset.thumb;
-
-      if (titleEl) titleEl.textContent = title;
-      if (descEl) descEl.textContent = desc;
-      if (playBtn) playBtn.href = route;
-      if (imgEl && thumb) imgEl.src = thumb;
+        if (titleEl) titleEl.textContent = title;
+        if (descEl) descEl.textContent = desc;
+        if (playBtn) playBtn.href = route;
+        if (imgEl && thumb) imgEl.src = thumb;
+      });
     });
-  });
+  }
+
+  // Apple Watch (watchOS) Proximity Zoom Physics
+  const stage = document.getElementById('watch-hive-stage');
+  const previewTitle = document.getElementById('watch-preview-title');
+  const previewGenre = document.getElementById('watch-preview-genre');
+  if (stage) {
+    const bubbles = [...stage.querySelectorAll('.watch-bubble')];
+    let rafId = null;
+    let lastPtr = null;
+
+    const updateZoom = () => {
+      rafId = null;
+      if (!lastPtr) return;
+      let closestBubble = null;
+      let closestDist = Infinity;
+
+      for (const b of bubbles) {
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width * 0.5;
+        const cy = r.top + r.height * 0.5;
+        const dist = Math.hypot(lastPtr.x - cx, lastPtr.y - cy);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestBubble = b;
+        }
+        // Smooth Gaussian-like watchOS falloff
+        const influence = Math.max(0, 1 - dist / 210);
+        const sc = 0.94 + influence * 0.42;
+        b.style.setProperty('--watch-scale', sc.toFixed(3));
+        b.classList.toggle('is-focused', dist < r.width * 0.6);
+      }
+
+      if (closestBubble && closestDist < 120) {
+        if (previewTitle) previewTitle.textContent = closestBubble.dataset.title || '';
+        if (previewGenre) previewGenre.textContent = closestBubble.dataset.genre || '';
+      }
+    };
+
+    stage.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      lastPtr = { x: e.clientX, y: e.clientY };
+      if (!rafId) rafId = requestAnimationFrame(updateZoom);
+    });
+
+    stage.addEventListener('pointerleave', () => {
+      lastPtr = null;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      bubbles.forEach((b) => {
+        b.style.setProperty('--watch-scale', '1');
+        b.classList.remove('is-focused');
+      });
+    });
+  }
 }
 
 function setupHomePageDiscovery() {
@@ -1627,8 +1710,13 @@ function setupGamePage(slug) {
     }
   };
   document.addEventListener('visibilitychange', onGameVisibilityChange);
+  const onViewportResize = () => postToGame({ type: 'dk:resize' });
+  window.addEventListener('resize', onViewportResize);
+  window.addEventListener('orientationchange', onViewportResize);
   pageCleanups.push(() => {
     document.removeEventListener('visibilitychange', onGameVisibilityChange);
+    window.removeEventListener('resize', onViewportResize);
+    window.removeEventListener('orientationchange', onViewportResize);
   });
 
   if (frame) {
