@@ -15,10 +15,9 @@ const SITE_NAME = 'DevKitra Gaming';
 const SITE_EMAIL = 'devkitragaming@gmail.com';
 
 const NAV = [
-  { label: 'Home', href: '/' },
-  { label: 'All Games', href: '/explore' },
+  { label: 'Hive', href: '/' },
   { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Support', href: '/contact' },
 ];
 
 const GAME_TAGS = {
@@ -526,31 +525,27 @@ function menuSvg(open) {
 
 function renderHeader(path) {
   const navMarkup = NAV.map(({ label, href }) => {
-    const active = path === href || (href === '/explore' && (path.startsWith('/genre/') || path.startsWith('/game/')));
-    return `<a href="${href}" data-nav class="nav-link${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+    const active = path === href || (href === '/' && (path === '/explore' || path.startsWith('/genre/')));
+    return `<a href="${href}" data-nav class="island-link${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
   }).join('');
 
   return `
-    <div class="layout">
+    <div class="layout watch-os-shell">
       <div class="app-main">
-        <header class="site-header">
-          <div class="topbar">
+        <header class="watch-island-wrap">
+          <div class="watch-island">
             ${brandMarkup()}
-            <nav class="main-nav" id="main-nav" aria-label="Main navigation">${navMarkup}</nav>
-            <div class="header-actions">
-              <button id="surprise-btn" type="button" class="btn-random" title="Play a random game">
-                ${diceSvg()}
-                <span class="btn-random-text">Random</span>
-              </button>
+            <nav class="island-nav" id="main-nav" aria-label="Main navigation">${navMarkup}</nav>
+            <div class="island-actions">
               <div class="search-shell header-search" id="header-search">
-                <input id="global-search" type="search" placeholder="Search games (Press /)…" aria-label="Search games" />
+                <input id="global-search" type="search" placeholder="Search (/)…" aria-label="Search games" />
                 ${searchSvg()}
                 <div id="search-results" class="search-results hidden" role="listbox" aria-label="Game search results"></div>
               </div>
               <button id="search-toggle" type="button" class="icon-button" aria-label="Search games">${searchSvg()}</button>
+              <button id="surprise-btn" type="button" class="icon-button" title="Play a random game" aria-label="Play a random game">${diceSvg()}</button>
               <button id="sound-toggle" type="button" class="icon-button ${soundEnabled ? 'active' : ''}" aria-label="Toggle sound FX" title="Toggle sound FX">${soundIcon(soundEnabled)}</button>
               <button id="theme-toggle" type="button" class="icon-button" aria-label="Toggle color theme">${themeIcon(getTheme())}</button>
-              <button id="nav-toggle" type="button" class="icon-button nav-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">${menuSvg(false)}</button>
             </div>
           </div>
         </header>
@@ -560,43 +555,15 @@ function renderHeader(path) {
 
 function renderFooter() {
   const currentYear = new Date().getFullYear();
-  const totalGames = publishedGames().length;
   return `
-    <footer class="site-footer watch-footer">
-      <div class="watch-footer-inner">
-        <div class="watch-footer-top">
-          <div class="watch-footer-brand-wrap">
-            <a href="/" data-nav class="watch-footer-brand">
-              <span class="brand-logo">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="5 3 19 12 5 21 5 3"/>
-                </svg>
-              </span>
-              <span>${SITE_NAME}</span>
-            </a>
-            <p class="watch-footer-desc">
-              ${totalGames} free 2D browser games · 100% client-side · Zero installs · Offline score saving.
-            </p>
-          </div>
-
-          <div class="watch-footer-pills" aria-label="Quick footer links">
-            <a href="/explore" data-nav class="watch-footer-pill">All ${totalGames} Games</a>
-            <a href="/genre/arcade" data-nav class="watch-footer-pill">Arcade</a>
-            <a href="/genre/puzzle" data-nav class="watch-footer-pill">Puzzle</a>
-            <a href="/genre/reflex" data-nav class="watch-footer-pill">Reflex</a>
-            <a href="/genre/classic" data-nav class="watch-footer-pill">Classic</a>
-            <a href="/about" data-nav class="watch-footer-pill">About</a>
-            <a href="/contact" data-nav class="watch-footer-pill">Contact</a>
-            <a href="/privacy" data-nav class="watch-footer-pill">Privacy</a>
-            <a href="/terms" data-nav class="watch-footer-pill">Terms</a>
-          </div>
-        </div>
-
-        <div class="watch-footer-bottom">
-          <span>© ${currentYear} ${SITE_NAME}</span>
-          <a href="mailto:${SITE_EMAIL}" class="watch-footer-email">${SITE_EMAIL}</a>
-        </div>
-      </div>
+    <footer class="watch-whisper-footer">
+      <a href="/explore" data-nav>All ${publishedGames().length} Games</a>
+      <span aria-hidden="true">·</span>
+      <a href="/privacy" data-nav>Privacy</a>
+      <span aria-hidden="true">·</span>
+      <a href="/terms" data-nav>Terms</a>
+      <span aria-hidden="true">·</span>
+      <span>© ${currentYear} ${SITE_NAME}</span>
     </footer>
     </div></div>
   `;
@@ -739,8 +706,14 @@ function setupWatchHivePhysics(stageId, dockPrefix = null) {
   if (!stage) return;
 
   const bubbles = [...stage.querySelectorAll('.watch-bubble')];
+  const rows = [...stage.querySelectorAll('.watch-hive-row')];
   let rafId = null;
   let lastPtr = null;
+  let isDragging = false;
+  let dragStart = null;
+  let panX = 0;
+  let panY = 0;
+  let movedDist = 0;
 
   const updateDock = (b) => {
     if (!dockPrefix || !b) return;
@@ -787,15 +760,13 @@ function setupWatchHivePhysics(stageId, dockPrefix = null) {
     }
   }
 
-  const applyProximityZoom = () => {
-    rafId = null;
-    if (!lastPtr) return;
+  const applySphericalLens = (focalX, focalY, maxScale = 1.44, minScale = 0.72, radius = 260, isHover = true) => {
     let closestBubble = null;
     let closestDist = Infinity;
 
     for (const b of bubbles) {
       if (b.classList.contains('is-dimmed')) {
-        b.style.setProperty('--watch-scale', '0.76');
+        b.style.setProperty('--watch-scale', '0.72');
         b.style.setProperty('--watch-tx', '0px');
         b.style.setProperty('--watch-ty', '0px');
         b.classList.remove('is-focused');
@@ -804,8 +775,8 @@ function setupWatchHivePhysics(stageId, dockPrefix = null) {
       const r = b.getBoundingClientRect();
       const cx = r.left + r.width * 0.5;
       const cy = r.top + r.height * 0.5;
-      const dx = cx - lastPtr.x;
-      const dy = cy - lastPtr.y;
+      const dx = cx - focalX;
+      const dy = cy - focalY;
       const dist = Math.hypot(dx, dy);
 
       if (dist < closestDist) {
@@ -813,29 +784,75 @@ function setupWatchHivePhysics(stageId, dockPrefix = null) {
         closestBubble = b;
       }
 
-      const radius = 230;
       const influence = Math.max(0, 1 - dist / radius);
       const smooth = influence * influence * (3 - 2 * influence);
-      const scale = 0.88 + smooth * 0.54; // 0.88x outer -> 1.42x center
-      const push = dist > 6 ? Math.sin(influence * Math.PI) * 10 : 0;
+      const scale = minScale + smooth * (maxScale - minScale);
+      const push = isHover && dist > 6 ? Math.sin(influence * Math.PI) * 11 : 0;
       const tx = dist > 6 ? (dx / dist) * push : 0;
       const ty = dist > 6 ? (dy / dist) * push : 0;
 
       b.style.setProperty('--watch-scale', scale.toFixed(3));
       b.style.setProperty('--watch-tx', `${tx.toFixed(1)}px`);
       b.style.setProperty('--watch-ty', `${ty.toFixed(1)}px`);
-      b.classList.toggle('is-focused', dist < r.width * 0.65);
+      b.classList.toggle('is-focused', isHover && dist < r.width * 0.65);
     }
 
-    if (closestBubble && closestDist < 130) {
+    if (isHover && closestBubble && closestDist < 140) {
       updateDock(closestBubble);
     }
   };
 
+  const applyRestDome = () => {
+    const sr = stage.getBoundingClientRect();
+    if (!sr.width) return;
+    applySphericalLens(sr.left + sr.width * 0.5, sr.top + sr.height * 0.5, 1.18, 0.80, Math.max(240, sr.width * 0.45), false);
+  };
+
+  const applyPan = (px, py) => {
+    rows.forEach((row) => {
+      row.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+    });
+  };
+
+  const renderLoop = () => {
+    rafId = null;
+    if (!lastPtr) return;
+    applySphericalLens(lastPtr.x, lastPtr.y);
+  };
+
+  requestAnimationFrame(applyRestDome);
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    isDragging = true;
+    movedDist = 0;
+    dragStart = { x: e.clientX - panX, y: e.clientY - panY, startX: e.clientX, startY: e.clientY };
+    stage.classList.add('is-panning');
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging || !dragStart) return;
+    movedDist = Math.hypot(e.clientX - dragStart.startX, e.clientY - dragStart.startY);
+    if (movedDist > 4) {
+      panX = Math.max(-90, Math.min(90, e.clientX - dragStart.x));
+      panY = Math.max(-55, Math.min(55, e.clientY - dragStart.y));
+      applyPan(panX, panY);
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    stage.classList.remove('is-panning');
+    panX = 0;
+    panY = 0;
+    applyPan(0, 0);
+  });
+
   stage.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     lastPtr = { x: e.clientX, y: e.clientY };
-    if (!rafId) rafId = requestAnimationFrame(applyProximityZoom);
+    if (!rafId) rafId = requestAnimationFrame(renderLoop);
   });
 
   stage.addEventListener('pointerleave', () => {
@@ -844,15 +861,16 @@ function setupWatchHivePhysics(stageId, dockPrefix = null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
-    bubbles.forEach((b) => {
-      b.style.setProperty('--watch-scale', '1');
-      b.style.setProperty('--watch-tx', '0px');
-      b.style.setProperty('--watch-ty', '0px');
-      b.classList.remove('is-focused');
-    });
+    applyRestDome();
   });
 
   bubbles.forEach((b) => {
+    b.addEventListener('click', (e) => {
+      if (movedDist > 8) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
     b.addEventListener('focus', () => updateDock(b));
     b.addEventListener('mouseenter', () => playUiSound('hover'), { passive: true });
   });
@@ -866,31 +884,41 @@ function renderHomePage() {
   const all = [...publishedGames()];
   const populatedGenres = genres.filter((g) => genreGameCount(g.slug) > 0);
   const spotlightGame = all.find((g) => g.id === 'neon-bastion') || all[0];
-  const recentIds = getRecentGames();
-  const recentGames = recentIds.map((id) => all.find((g) => g.id === id)).filter(Boolean);
-  const quickPicks = all.filter((g) => ['neon-bastion', 'tetris', 'road-hopper', 'snake'].includes(g.id));
   const favCount = getFavorites().length;
   const daily = getDailyChallenge();
   const dailyId = daily?.game?.id || null;
 
   return `
-    <main class="page-shell home-page">
-      <div class="watch-universe">
-        <!-- Floating Spatial Crown Bar (No Boxy Container) -->
-        <section class="watch-crown-bar" aria-label="Arcade launcher controls">
-          <div class="watch-crown-left">
-            <h1 class="watch-crown-title">DevKitra Hive</h1>
-            <span class="watch-count-pill" id="home-games-count">${all.length} Games · Zero Installs</span>
+    <main class="watch-spatial-page home-page">
+      <!-- Borderless Full-Viewport Spatial Honeycomb Canvas -->
+      <section class="watch-spatial-canvas" aria-label="Interactive Game Bubble Launcher">
+        <div id="home-watch-stage-wrap" class="watch-stage-full">
+          ${renderWatchHiveStage('home-watch-stage', all, { dailyId })}
+        </div>
+
+        <div id="home-games-empty" class="empty-state hidden">
+          <h2>No games match your filter.</h2>
+          <p id="home-empty-msg">Try another keyword or reset filters.</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
+        </div>
+      </section>
+
+      <!-- Floating Bottom watchOS Smart Dock -->
+      <section class="watch-floating-dock" aria-label="Launcher dock and filters">
+        <div class="watch-dock-toolbar">
+          <div id="home-genre-chips" class="watch-genre-bar" role="tablist" aria-label="Filter games by genre">
+            <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All (${all.length})</button>
+            ${favCount > 0 ? `<button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favs (${favCount})</button>` : ''}
+            ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)}</button>`).join('')}
+          </div>
+          <div class="watch-dock-quick">
             ${daily ? `
-              <a href="${daily.game.route}" data-nav class="watch-daily-pill ${daily.isCompleted ? 'done' : ''}" title="Today's Daily Challenge: ${escapeHtml(daily.goal.label)}">
-                <span>🎯 Daily: ${escapeHtml(daily.game.title)}</span>
-                <span class="watch-daily-status">${daily.isCompleted ? '✓' : 'Play'}</span>
+              <a href="${daily.game.route}" data-nav class="watch-daily-pill ${daily.isCompleted ? 'done' : ''}" title="Daily Challenge: ${escapeHtml(daily.goal.label)}">
+                <span>🎯 Daily</span>
               </a>
             ` : ''}
-          </div>
-          <div class="watch-filter-tools">
             <div class="watch-search-pill">
-              <input id="home-game-search" type="search" placeholder="Filter bubbles…" aria-label="Search all games" autocomplete="off" />
+              <input id="home-game-search" type="search" placeholder="Filter…" aria-label="Search all games" autocomplete="off" />
               ${searchSvg()}
             </div>
             <div class="select-shell">
@@ -900,43 +928,10 @@ function renderHomePage() {
                 <option value="title">A–Z</option>
               </select>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" id="hero-quick-random-btn">${diceSvg()} Surprise</button>
           </div>
-        </section>
-
-        <!-- Floating Genre Filter Pills -->
-        <div id="home-genre-chips" class="watch-genre-bar" role="tablist" aria-label="Filter games by genre">
-          <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All (${all.length})</button>
-          ${favCount > 0 ? `<button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${favCount})</button>` : ''}
-          ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
         </div>
-
-        <!-- Centerpiece Apple Watch (watchOS) Honeycomb Lens + Dynamic Inspector Dock -->
-        <section class="watch-hive-section" aria-label="Interactive Game Bubble Launcher">
-          <div id="home-watch-stage-wrap" style="width: 100%;">
-            ${renderWatchHiveStage('home-watch-stage', all, { dailyId })}
-          </div>
-
-          <div id="home-games-empty" class="empty-state hidden">
-            <h2>No games match your filter.</h2>
-            <p id="home-empty-msg">Try another keyword or reset filters.</p>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
-          </div>
-
-          ${renderWatchDock('home', spotlightGame)}
-
-          <div class="watch-quick-row">
-            <span class="watch-quick-label">${recentGames.length > 0 ? 'Continue Playing' : 'Quick Jump'}</span>
-            <div class="watch-mini-bubbles">
-              ${(recentGames.length > 0 ? recentGames : quickPicks).slice(0, 5).map((g) => `
-                <a href="${g.route}" data-nav class="watch-mini-bubble" title="Play ${escapeHtml(g.title)}" aria-label="Play ${escapeHtml(g.title)}">
-                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="42" height="42" decoding="async" />
-                </a>
-              `).join('')}
-            </div>
-          </div>
-        </section>
-      </div>
+        ${renderWatchDock('home', spotlightGame)}
+      </section>
     </main>
   `;
 }
@@ -1260,20 +1255,15 @@ function renderGamePage(slug) {
 
   return `
     <main class="page-shell game-page">
-      <!-- Breadcrumb navigation -->
+      <!-- Compact Spatial Top Bar -->
       <div class="game-top-bar">
-        <nav class="game-breadcrumb" aria-label="Breadcrumb navigation">
-          <a href="/" data-nav class="crumb-link">Home</a>
-          <span class="crumb-sep">/</span>
-          <a href="/explore" data-nav class="crumb-link">All Games</a>
-          <span class="crumb-sep">/</span>
-          <a href="/genre/${game.genres[0]}" data-nav class="crumb-link">${escapeHtml(genre(game.genres[0])?.label || 'Games')}</a>
-          <span class="crumb-sep">/</span>
-          <span class="crumb-current" aria-current="page">${escapeHtml(game.title)}</span>
-        </nav>
         <div class="game-top-actions">
-          <a href="/explore" data-nav class="btn btn-secondary btn-sm" title="Return to complete game catalogue">← Catalogue</a>
-          <button type="button" class="btn btn-secondary btn-sm" id="game-random-btn">${diceSvg()} Next Game</button>
+          <a href="/" data-nav class="btn btn-secondary btn-sm" title="Return to watchOS Hive">← Hive</a>
+          <a href="/genre/${game.genres[0]}" data-nav class="genre-tag-link">${escapeHtml(genre(game.genres[0])?.label || 'Games')}</a>
+        </div>
+        <div class="game-top-actions">
+          <a href="#game-guide-sheet" class="btn btn-secondary btn-sm" id="game-guide-jump">ⓘ Guide</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="game-random-btn">${diceSvg()} Next</button>
         </div>
       </div>
 
@@ -1337,7 +1327,7 @@ function renderGamePage(slug) {
       </div>
 
       <!-- Instructions & Details -->
-      <div class="game-info-grid">
+      <div class="game-info-grid" id="game-guide-sheet">
         <div class="info-card">
           <h2>About ${escapeHtml(game.title)} & How to Play</h2>
           <p class="game-desc-p">${escapeHtml(game.description)}</p>
