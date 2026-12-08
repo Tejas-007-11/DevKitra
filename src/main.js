@@ -560,67 +560,41 @@ function renderHeader(path) {
 
 function renderFooter() {
   const currentYear = new Date().getFullYear();
+  const totalGames = publishedGames().length;
   return `
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <div class="footer-grid">
-          <div class="footer-col footer-col-brand">
-            <div class="footer-brand">${SITE_NAME}</div>
-            <p class="footer-desc">
-              DevKitra is an independent browser gaming platform delivering fast, original, 100% free 2D games with zero downloads, no account registrations, and offline score saving.
+    <footer class="site-footer watch-footer">
+      <div class="watch-footer-inner">
+        <div class="watch-footer-top">
+          <div class="watch-footer-brand-wrap">
+            <a href="/" data-nav class="watch-footer-brand">
+              <span class="brand-logo">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+              </span>
+              <span>${SITE_NAME}</span>
+            </a>
+            <p class="watch-footer-desc">
+              ${totalGames} free 2D browser games · 100% client-side · Zero installs · Offline score saving.
             </p>
-            <div class="footer-contact-badge">
-              <span class="footer-contact-label">Official Inquiries:</span>
-              <a href="mailto:${SITE_EMAIL}" class="footer-email-link">${SITE_EMAIL}</a>
-            </div>
           </div>
 
-          <div class="footer-col">
-            <h4>Game Catalogue</h4>
-            <ul>
-              <li><a href="/explore" data-nav>All ${publishedGames().length} Free Games</a></li>
-              <li><a href="/genre/arcade" data-nav>Arcade & Survival</a></li>
-              <li><a href="/genre/puzzle" data-nav>Brain & Logic Puzzles</a></li>
-              <li><a href="/genre/reflex" data-nav>Reflex & Reaction</a></li>
-              <li><a href="/genre/classic" data-nav>Retro Classics</a></li>
-              <li><a href="/genre/casual" data-nav>Casual & Quick Play</a></li>
-            </ul>
-          </div>
-
-          <div class="footer-col">
-            <h4>Platform & Trust</h4>
-            <ul>
-              <li><a href="/about" data-nav>About DevKitra</a></li>
-              <li><a href="/contact" data-nav>Contact & Bug Reports</a></li>
-              <li><a href="/about#faq" data-nav>Frequently Asked Questions</a></li>
-              <li><a href="/contact" data-nav>Developer Submissions</a></li>
-              <li><a href="/explore" data-nav>Daily Challenges</a></li>
-            </ul>
-          </div>
-
-          <div class="footer-col">
-            <h4>Legal & Policies</h4>
-            <ul>
-              <li><a href="/privacy" data-nav>Privacy Policy</a></li>
-              <li><a href="/terms" data-nav>Terms of Service</a></li>
-              <li><a href="/privacy#advertising" data-nav>Cookie & Ad Choices</a></li>
-              <li><a href="/terms#dmca" data-nav>DMCA & Copyright Notice</a></li>
-              <li><a href="/privacy#localstorage" data-nav>Data & Local Storage</a></li>
-            </ul>
+          <div class="watch-footer-pills" aria-label="Quick footer links">
+            <a href="/explore" data-nav class="watch-footer-pill">All ${totalGames} Games</a>
+            <a href="/genre/arcade" data-nav class="watch-footer-pill">Arcade</a>
+            <a href="/genre/puzzle" data-nav class="watch-footer-pill">Puzzle</a>
+            <a href="/genre/reflex" data-nav class="watch-footer-pill">Reflex</a>
+            <a href="/genre/classic" data-nav class="watch-footer-pill">Classic</a>
+            <a href="/about" data-nav class="watch-footer-pill">About</a>
+            <a href="/contact" data-nav class="watch-footer-pill">Contact</a>
+            <a href="/privacy" data-nav class="watch-footer-pill">Privacy</a>
+            <a href="/terms" data-nav class="watch-footer-pill">Terms</a>
           </div>
         </div>
 
-        <div class="footer-bottom">
-          <div class="footer-copy">
-            © ${currentYear} DevKitra Gaming. All original games run 100% client-side in modern web browsers with zero installation and privacy-focused local storage.
-          </div>
-          <div class="footer-bottom-links">
-            <a href="/privacy" data-nav>Privacy</a>
-            <span class="footer-sep">·</span>
-            <a href="/terms" data-nav>Terms</a>
-            <span class="footer-sep">·</span>
-            <a href="/contact" data-nav>Support</a>
-          </div>
+        <div class="watch-footer-bottom">
+          <span>© ${currentYear} ${SITE_NAME}</span>
+          <a href="mailto:${SITE_EMAIL}" class="watch-footer-email">${SITE_EMAIL}</a>
         </div>
       </div>
     </footer>
@@ -1791,7 +1765,7 @@ function renderAboutPage() {
         <!-- Stats / Impact Counter -->
         <section class="about-stats-bar">
           <div class="stat-cell">
-            <span class="stat-number">15+</span>
+            <span class="stat-number">${publishedGames().length}</span>
             <span class="stat-label">Handcrafted Games</span>
           </div>
           <div class="stat-cell">
