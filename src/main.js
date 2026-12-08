@@ -578,7 +578,7 @@ function renderFooter() {
           <div class="footer-col">
             <h4>Game Catalogue</h4>
             <ul>
-              <li><a href="/explore" data-nav>All 15 Free Games</a></li>
+              <li><a href="/explore" data-nav>All ${publishedGames().length} Free Games</a></li>
               <li><a href="/genre/arcade" data-nav>Arcade & Survival</a></li>
               <li><a href="/genre/puzzle" data-nav>Brain & Logic Puzzles</a></li>
               <li><a href="/genre/reflex" data-nav>Reflex & Reaction</a></li>
@@ -671,435 +671,335 @@ function gameCard(game) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Apple Watch (watchOS) Honeycomb Spatial UI Helpers                 */
+/* ------------------------------------------------------------------ */
+
+function buildHoneycombRows(games) {
+  const n = games.length;
+  if (n === 0) return [];
+  const isPhone = typeof window !== 'undefined' && window.innerWidth <= 640;
+  const maxRow = isPhone ? 3 : 5;
+  const rows = [];
+  let i = 0;
+  let rowIdx = 0;
+  while (i < n) {
+    const size = rowIdx % 2 === 0 ? maxRow : Math.max(2, maxRow - 1);
+    rows.push(games.slice(i, i + size));
+    i += size;
+    rowIdx += 1;
+  }
+  return rows;
+}
+
+function renderWatchBubble(game, { dailyId = null } = {}) {
+  const bestScore = getGameBestScore(game.id);
+  const bestLabel = bestScore !== null ? formatGameScore(game.id, bestScore) : '';
+  const isFav = isGameFavorited(game.id);
+  const isDaily = dailyId && dailyId === game.id;
+  const genreText = game.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ') || 'Arcade';
+  const badge = isDaily ? '🎯' : isFav ? '★' : '';
+
+  return `
+    <a href="${game.route}" data-nav class="watch-bubble"
+      data-id="${game.id}"
+      data-title="${escapeHtml(game.title)}"
+      data-genre="${escapeHtml(genreText)}"
+      data-desc="${escapeHtml(game.description)}"
+      data-route="${game.route}"
+      data-thumb="${game.thumbnail}"
+      data-best="${escapeHtml(bestLabel || '')}"
+      data-fav="${isFav ? '1' : '0'}"
+      aria-label="Play ${escapeHtml(game.title)}">
+      <img src="${game.thumbnail}" alt="${escapeHtml(game.title)}" width="98" height="98" decoding="async" />
+      ${badge ? `<span class="watch-bubble-badge" aria-hidden="true">${badge}</span>` : ''}
+      <span class="watch-bubble-label">${escapeHtml(game.title)}</span>
+    </a>
+  `;
+}
+
+function renderWatchHiveStage(stageId, games, { compact = false, dailyId = null } = {}) {
+  const rows = compact ? [games] : buildHoneycombRows(games);
+  return `
+    <div class="watch-hive-stage ${compact ? 'is-compact' : ''}" id="${stageId}">
+      ${rows.map((row) => `
+        <div class="watch-hive-row">
+          ${row.map((g) => renderWatchBubble(g, { dailyId })).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderWatchDock(prefix, activeGame) {
+  if (!activeGame) return '';
+  const genreText = activeGame.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ') || 'Arcade';
+  const bestScore = getGameBestScore(activeGame.id);
+  const bestLabel = bestScore !== null ? formatGameScore(activeGame.id, bestScore) : '';
+  const isFav = isGameFavorited(activeGame.id);
+
+  return `
+    <div class="watch-dock" id="${prefix}-dock" aria-live="polite">
+      <div class="watch-dock-info">
+        <img class="watch-dock-thumb" id="${prefix}-dock-thumb" src="${activeGame.thumbnail}" alt="${escapeHtml(activeGame.title)}" width="62" height="62" />
+        <div class="watch-dock-copy">
+          <div class="watch-dock-meta">
+            <span class="watch-dock-genre" id="${prefix}-dock-genre">${escapeHtml(genreText)}</span>
+            <span class="watch-dock-best ${bestLabel ? '' : 'hidden'}" id="${prefix}-dock-best">🏆 ${escapeHtml(bestLabel || '')}</span>
+          </div>
+          <h2 class="watch-dock-title" id="${prefix}-dock-title">${escapeHtml(activeGame.title)}</h2>
+          <p class="watch-dock-desc" id="${prefix}-dock-desc">${escapeHtml(activeGame.description)}</p>
+        </div>
+      </div>
+      <div class="watch-dock-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="${prefix}-dock-fav" data-game-id="${activeGame.id}">
+          ${isFav ? '★ Favorited' : '☆ Favorite'}
+        </button>
+        <a href="${activeGame.route}" data-nav class="btn btn-primary" id="${prefix}-dock-play">Play Now ▶</a>
+      </div>
+    </div>
+  `;
+}
+
+function setupWatchHivePhysics(stageId, dockPrefix = null) {
+  const stage = document.getElementById(stageId);
+  if (!stage) return;
+
+  const bubbles = [...stage.querySelectorAll('.watch-bubble')];
+  let rafId = null;
+  let lastPtr = null;
+
+  const updateDock = (b) => {
+    if (!dockPrefix || !b) return;
+    const titleEl = document.getElementById(`${dockPrefix}-dock-title`);
+    const genreEl = document.getElementById(`${dockPrefix}-dock-genre`);
+    const descEl = document.getElementById(`${dockPrefix}-dock-desc`);
+    const thumbEl = document.getElementById(`${dockPrefix}-dock-thumb`);
+    const playEl = document.getElementById(`${dockPrefix}-dock-play`);
+    const favEl = document.getElementById(`${dockPrefix}-dock-fav`);
+    const bestEl = document.getElementById(`${dockPrefix}-dock-best`);
+
+    if (titleEl) titleEl.textContent = b.dataset.title || '';
+    if (genreEl) genreEl.textContent = b.dataset.genre || '';
+    if (descEl) descEl.textContent = b.dataset.desc || '';
+    if (thumbEl && b.dataset.thumb) {
+      thumbEl.src = b.dataset.thumb;
+      thumbEl.alt = b.dataset.title || '';
+    }
+    if (playEl && b.dataset.route) playEl.href = b.dataset.route;
+    if (favEl && b.dataset.id) {
+      favEl.dataset.gameId = b.dataset.id;
+      const isFav = isGameFavorited(b.dataset.id);
+      favEl.textContent = isFav ? '★ Favorited' : '☆ Favorite';
+    }
+    if (bestEl) {
+      const best = b.dataset.best;
+      bestEl.classList.toggle('hidden', !best);
+      if (best) bestEl.textContent = `🏆 ${best}`;
+    }
+  };
+
+  if (dockPrefix) {
+    const dockFav = document.getElementById(`${dockPrefix}-dock-fav`);
+    if (dockFav && !dockFav.dataset.bound) {
+      dockFav.dataset.bound = '1';
+      dockFav.addEventListener('click', () => {
+        const gid = dockFav.dataset.gameId;
+        if (!gid) return;
+        playUiSound('click');
+        const isNowFav = toggleFavorite(gid);
+        dockFav.textContent = isNowFav ? '★ Favorited' : '☆ Favorite';
+        showToast(isNowFav ? 'Added to Favorites!' : 'Removed from Favorites', 'info');
+      });
+    }
+  }
+
+  const applyProximityZoom = () => {
+    rafId = null;
+    if (!lastPtr) return;
+    let closestBubble = null;
+    let closestDist = Infinity;
+
+    for (const b of bubbles) {
+      if (b.classList.contains('is-dimmed')) {
+        b.style.setProperty('--watch-scale', '0.76');
+        b.style.setProperty('--watch-tx', '0px');
+        b.style.setProperty('--watch-ty', '0px');
+        b.classList.remove('is-focused');
+        continue;
+      }
+      const r = b.getBoundingClientRect();
+      const cx = r.left + r.width * 0.5;
+      const cy = r.top + r.height * 0.5;
+      const dx = cx - lastPtr.x;
+      const dy = cy - lastPtr.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestBubble = b;
+      }
+
+      const radius = 230;
+      const influence = Math.max(0, 1 - dist / radius);
+      const smooth = influence * influence * (3 - 2 * influence);
+      const scale = 0.88 + smooth * 0.54; // 0.88x outer -> 1.42x center
+      const push = dist > 6 ? Math.sin(influence * Math.PI) * 10 : 0;
+      const tx = dist > 6 ? (dx / dist) * push : 0;
+      const ty = dist > 6 ? (dy / dist) * push : 0;
+
+      b.style.setProperty('--watch-scale', scale.toFixed(3));
+      b.style.setProperty('--watch-tx', `${tx.toFixed(1)}px`);
+      b.style.setProperty('--watch-ty', `${ty.toFixed(1)}px`);
+      b.classList.toggle('is-focused', dist < r.width * 0.65);
+    }
+
+    if (closestBubble && closestDist < 130) {
+      updateDock(closestBubble);
+    }
+  };
+
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    lastPtr = { x: e.clientX, y: e.clientY };
+    if (!rafId) rafId = requestAnimationFrame(applyProximityZoom);
+  });
+
+  stage.addEventListener('pointerleave', () => {
+    lastPtr = null;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    bubbles.forEach((b) => {
+      b.style.setProperty('--watch-scale', '1');
+      b.style.setProperty('--watch-tx', '0px');
+      b.style.setProperty('--watch-ty', '0px');
+      b.classList.remove('is-focused');
+    });
+  });
+
+  bubbles.forEach((b) => {
+    b.addEventListener('focus', () => updateDock(b));
+    b.addEventListener('mouseenter', () => playUiSound('hover'), { passive: true });
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* Pages                                                              */
 /* ------------------------------------------------------------------ */
 
 function renderHomePage() {
   const all = [...publishedGames()];
-  const featured = featuredGames();
   const populatedGenres = genres.filter((g) => genreGameCount(g.slug) > 0);
   const spotlightGame = all.find((g) => g.id === 'neon-bastion') || all[0];
   const recentIds = getRecentGames();
   const recentGames = recentIds.map((id) => all.find((g) => g.id === id)).filter(Boolean);
+  const quickPicks = all.filter((g) => ['neon-bastion', 'tetris', 'road-hopper', 'snake'].includes(g.id));
   const favCount = getFavorites().length;
   const daily = getDailyChallenge();
-
-  const reflexPicks = all.filter((g) => ['neon-bastion', 'road-hopper', 'sky-jump', 'snake', 'breakout'].includes(g.id));
-  const puzzlePicks = all.filter((g) => ['tetris', '2048', 'memory-match', 'tower-stack'].includes(g.id));
-
-  const watchRows = [all.slice(0, 6), all.slice(6, 12), all.slice(12, 18)].filter((r) => r.length > 0);
+  const dailyId = daily?.game?.id || null;
 
   return `
     <main class="page-shell home-page">
-      <!-- Visible Hero Header: Clear Purpose & Value Proposition -->
-      <section class="hero-intro-banner">
-        <div class="hero-intro-content">
-          <div class="hero-pill-badge">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span>Free 2D Instant Browser Games</span>
-            <span class="badge-separator">·</span>
-            <span class="badge-highlight">Zero Installs</span>
+      <div class="watch-universe">
+        <!-- Top Floating Control Bar -->
+        <section class="watch-top-controls" aria-label="Arcade launcher controls">
+          <div class="watch-title-group">
+            <h1>DevKitra Hive</h1>
+            <span class="watch-count-pill" id="home-games-count">${all.length} Instant Games · Zero Installs</span>
           </div>
-          <h1 class="hero-main-title">Play Instant Games in Your Browser. <span class="highlight-text">No Installs.</span></h1>
-          <p class="hero-main-lead">Jump directly into ${all.length} original arcade, puzzle, physics, sports, and action games. 100% free, bright &amp; responsive on phones, tablets, and laptops.</p>
-          <div class="hero-highlights-row">
-            <a href="#catalogue-section" class="btn btn-primary" id="hero-explore-cta">Browse ${all.length} Games ↓</a>
-            <button type="button" class="btn btn-secondary" id="hero-quick-random-btn">${diceSvg()} Surprise Me</button>
-            <div class="hero-trust-pills">
-              <span class="trust-pill">⚡ Instant Play</span>
-              <span class="trust-pill">🎮 ${all.length} Free Games</span>
-              <span class="trust-pill">🏆 Score Saving</span>
+          <div class="watch-filter-tools">
+            <div class="watch-search-pill">
+              <input id="home-game-search" type="search" placeholder="Filter bubbles…" aria-label="Search all games" autocomplete="off" />
+              ${searchSvg()}
             </div>
+            <div class="select-shell">
+              <select id="home-sort" aria-label="Sort games">
+                <option value="popular">Popular</option>
+                <option value="added">Newest</option>
+                <option value="title">A–Z</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="hero-quick-random-btn">${diceSvg()} Surprise Me</button>
           </div>
-        </div>
-      </section>
-
-      <!-- Apple Watch (watchOS) Honeycomb Zoom-on-Hover Launcher -->
-      <section class="watch-hive-section" aria-label="Interactive Game Bubble Launcher">
-        <div class="watch-hive-header">
-          <div>
-            <div class="eyebrow">ARCADE HIVE LAUNCHER</div>
-            <h2 style="font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em;">Hover &amp; Tap Any Bubble to Play</h2>
-          </div>
-          <div class="watch-hive-preview" id="watch-hive-preview" aria-live="polite">
-            <span class="watch-preview-title" id="watch-preview-title">${escapeHtml(spotlightGame.title)}</span>
-            <span class="watch-preview-genre" id="watch-preview-genre">${escapeHtml(genre(spotlightGame.genres[0])?.label || 'Arcade')}</span>
-            <span class="watch-preview-cta">Hover to zoom · Click to play ▶</span>
-          </div>
-        </div>
-
-        <div class="watch-hive-stage" id="watch-hive-stage">
-          ${watchRows.map((row, rowIdx) => `
-            <div class="watch-hive-row ${rowIdx % 2 === 1 ? 'offset' : ''}">
-              ${row.map((g) => `
-                <a href="${g.route}" data-nav class="watch-bubble" data-title="${escapeHtml(g.title)}" data-genre="${escapeHtml(genre(g.genres[0])?.label || 'Game')}" aria-label="Play ${escapeHtml(g.title)}">
-                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="86" height="86" decoding="async" />
-                  <span class="watch-bubble-label">${escapeHtml(g.title)}</span>
-                </a>
-              `).join('')}
-            </div>
-          `).join('')}
-        </div>
-      </section>
-
-      <!-- Clean Spotlight Hero Banner -->
-      <section class="hero-spotlight">
-        <div class="spotlight-card">
-          <div class="spotlight-content">
-            <div class="spotlight-badge-row">
-              <span class="spotlight-tag">FEATURED GAME</span>
-              <span class="spotlight-genre">${spotlightGame.genres.map((g) => genre(g)?.label).filter(Boolean).join(' · ')}</span>
-            </div>
-            <h2 id="spotlight-title">${escapeHtml(spotlightGame.title)}</h2>
-            <p id="spotlight-desc" class="spotlight-desc">${escapeHtml(spotlightGame.description)}</p>
-            <div class="spotlight-actions">
-              <a href="${spotlightGame.route}" data-nav class="btn btn-primary" id="spotlight-play-btn">Play Now ▶</a>
-              <a href="#catalogue-section" class="btn btn-secondary" id="spotlight-browse-btn">Explore All ${all.length} Games</a>
-              <button type="button" class="btn btn-secondary" id="hero-random-btn">${diceSvg()} Surprise Me</button>
-            </div>
-          </div>
-          <div class="spotlight-media">
-            <img src="${spotlightGame.thumbnail}" alt="${escapeHtml(spotlightGame.title)}" id="spotlight-img" width="480" height="300" decoding="async" fetchpriority="high" />
-          </div>
-        </div>
-
-        <!-- Featured Selector Tabs -->
-        <div class="featured-tabs" id="featured-tabs">
-          ${featured.slice(0, 5).map((g) => `
-            <button type="button" class="ft-tab ${g.id === spotlightGame.id ? 'active' : ''}"
-              data-id="${g.id}"
-              data-title="${escapeHtml(g.title)}"
-              data-desc="${escapeHtml(g.description)}"
-              data-route="${g.route}"
-              data-thumb="${g.thumbnail}"
-              data-genre="${g.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ')}">
-              ${escapeHtml(g.title)}
-            </button>
-          `).join('')}
-        </div>
-      </section>
-
-      ${daily ? `
-      <!-- Daily Challenge Feature Shelf -->
-      <section class="section section-daily" id="daily-challenge-section">
-        <div class="daily-challenge-card ${daily.isCompleted ? 'is-complete' : ''}">
-          <div class="daily-card-header">
-            <div class="daily-card-badge-row">
-              <span class="daily-tag">📅 DAILY CHALLENGE</span>
-              <span class="daily-date">${formatDateDisplay(daily.date)}</span>
-              ${daily.isCompleted ? '<span class="daily-pill-status complete">✓ Completed</span>' : '<span class="daily-pill-status active">Active Mission</span>'}
-            </div>
-            <span class="daily-reset-clock">Resets daily at midnight</span>
-          </div>
-
-          <div class="daily-card-content">
-            <div class="daily-thumb-box">
-              <a href="${daily.game.route}" data-nav class="daily-thumb-link" aria-label="Play ${escapeHtml(daily.game.title)}">
-                <img src="${daily.game.thumbnail}" alt="${escapeHtml(daily.game.title)}" class="daily-thumb-img" width="160" height="100" loading="lazy" decoding="async" />
-                <div class="daily-thumb-overlay" aria-hidden="true">
-                  <span class="play-pill">Play ▶</span>
-                </div>
-              </a>
-            </div>
-            <div class="daily-details">
-              <span class="daily-game-genre">${daily.game.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ')}</span>
-              <h3 class="daily-title"><a href="${daily.game.route}" data-nav>${escapeHtml(daily.game.title)}</a></h3>
-              <div class="daily-goal-box">
-                <span class="goal-icon">🎯</span>
-                <span class="goal-text"><strong>Mission:</strong> ${escapeHtml(daily.goal.label)}</span>
-              </div>
-              <p class="daily-desc">${escapeHtml(daily.game.description)}</p>
-            </div>
-            <div class="daily-cta-wrap">
-              <a href="${daily.game.route}" data-nav class="btn btn-primary daily-cta-btn">
-                ${daily.isCompleted ? 'Replay Challenge ▶' : 'Accept Challenge ▶'}
-              </a>
-              ${daily.isCompleted ? `
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-share-daily" title="Share your daily challenge victory">
-                  Share Victory 🏆
-                </button>
-              ` : ''}
-            </div>
-          </div>
-        </div>
-      </section>
-      ` : ''}
-
-      ${recentGames.length > 0 ? `
-        <!-- Shelf: Continue Playing (Recent Games) -->
-        <section class="section section-recents" id="recents-section">
-          <div class="section-header">
-            <div class="copy">
-              <div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div>
-              <h2>Continue Playing</h2>
-              <p>Jump back into your recently played games with saved scores and progress.</p>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-recents" title="Clear recently played history">Clear History</button>
-          </div>
-          <div class="game-grid">${recentGames.map((g) => gameCard(g)).join('')}</div>
         </section>
-      ` : `
-        <!-- Quick Start Picks for New Visitors -->
-        <section class="section section-quickstart">
-          <div class="section-header">
-            <div class="copy">
-              <div class="eyebrow">QUICK START</div>
-              <h2>Instant Play Picks</h2>
-              <p>Jump straight in — our top original arcade and puzzle games ready to play in 1 click.</p>
-            </div>
-          </div>
-          <div class="game-grid">${all.filter((g) => ['neon-bastion', 'tetris', 'road-hopper', 'snake'].includes(g.id)).map((g) => gameCard(g)).join('')}</div>
-        </section>
-      `}
 
-      <!-- Policy-Compliant Advertisement Placement Candidate (Non-intrusive Billboard) -->
-      <div class="ad-slot-wrapper ad-billboard" aria-label="Advertisement container">
-        <span class="ad-label">ADVERTISEMENT</span>
-        <div class="ad-slot">
-          <span class="ad-slot-placeholder-text">Reserved Billboard Placement · DevKitra Gaming · Non-Intrusive Layout</span>
-        </div>
-      </div>
-
-      <!-- Interactive Game Discovery & Complete Catalogue -->
-      <section class="section section-catalogue" id="catalogue-section">
-        <div class="section-header">
-          <div class="copy">
-            <div class="eyebrow">DISCOVER GAMES</div>
-            <h2>All Games (${all.length})</h2>
-            <p>Filter by genre, sort by popularity or release date, or search by game name in real time.</p>
-          </div>
-          <button type="button" class="btn btn-primary btn-sm" id="section-random-btn">${diceSvg()} Random Game</button>
-        </div>
-
-        <!-- Interactive Discovery Toolbar -->
-        <div class="catalogue-toolbar">
-          <div class="search-shell home-search-shell">
-            <input id="home-game-search" type="search" placeholder="Search by game name, genre, or tag…" aria-label="Search all games" autocomplete="off" />
-            ${searchSvg()}
-          </div>
-          <div class="select-shell">
-            <select id="home-sort" aria-label="Sort games">
-              <option value="popular">Most Popular</option>
-              <option value="added">Newest Added</option>
-              <option value="title">Alphabetical (A–Z)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Genre Filter Chips -->
-        <div id="home-genre-chips" class="chip-list catalogue-chips">
-          <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All Games (${all.length})</button>
+        <!-- Genre Filter Pills -->
+        <div id="home-genre-chips" class="watch-genre-bar" role="tablist" aria-label="Filter games by genre">
+          <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All (${all.length})</button>
           ${favCount > 0 ? `<button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${favCount})</button>` : ''}
           ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
         </div>
 
-        <div class="catalogue-meta-row">
-          <span id="home-games-count" class="directory-count">${all.length} games available</span>
-        </div>
-
-        <div id="home-games-grid" class="game-grid">${all.map((g) => gameCard(g)).join('')}</div>
-
-        <div id="home-games-empty" class="empty-state hidden">
-          <h2>No games found.</h2>
-          <p id="home-empty-msg">No games match your query. Try searching for "tetris", "snake", or "neon".</p>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
-        </div>
-      </section>
-
-      <!-- Shelf 1: Top Rated / Popular Hits -->
-      <section class="section">
-        <div class="section-header">
-          <div class="copy">
-            <div class="eyebrow">POPULAR HITS</div>
-            <h2>Featured Games</h2>
-            <p>Our most played instant browser games with responsive controls and highscore tracking.</p>
+        <!-- Centerpiece Apple Watch (watchOS) Honeycomb Stage + Floating Dock -->
+        <section class="watch-hive-section" aria-label="Interactive Game Bubble Launcher">
+          <div id="home-watch-stage-wrap" style="width: 100%;">
+            ${renderWatchHiveStage('home-watch-stage', all, { dailyId })}
           </div>
-          <a href="/explore" data-nav class="btn btn-secondary btn-sm">View All →</a>
-        </div>
-        <div class="featured-grid">${featured.map((g) => gameCard(g)).join('')}</div>
-      </section>
 
-      <!-- Shelf 2: Fast Reflex & Arcade -->
-      <section class="section">
-        <div class="section-header">
-          <div class="copy">
-            <div class="eyebrow">FAST ACTION</div>
-            <h2>Reflex & Arcade Games</h2>
-            <p>Jump, dodge, bounce, and react with precision timing.</p>
+          <div id="home-games-empty" class="empty-state hidden">
+            <h2>No games match your filter.</h2>
+            <p id="home-empty-msg">Try another keyword or reset filters.</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
           </div>
-        </div>
-        <div class="game-grid">${reflexPicks.map((g) => gameCard(g)).join('')}</div>
-      </section>
 
-      <!-- Shelf 3: Puzzles & Brain Teasers -->
-      <section class="section">
-        <div class="section-header">
-          <div class="copy">
-            <div class="eyebrow">BRAIN TEASERS</div>
-            <h2>Puzzles & Casual Games</h2>
-            <p>Match tiles, arrange blocks, and exercise your memory.</p>
+          ${renderWatchDock('home', spotlightGame)}
+        </section>
+
+        <!-- Compact Daily Challenge & Recent Bubbles Strip -->
+        <div class="watch-bottom-strip">
+          ${daily ? `
+            <div class="watch-pill-panel">
+              <div class="watch-pill-panel-copy">
+                <span class="watch-pill-eyebrow">📅 Daily Challenge · ${daily.isCompleted ? '✓ Completed' : 'Active'}</span>
+                <span class="watch-pill-title">${escapeHtml(daily.game.title)}</span>
+                <span class="watch-pill-sub">🎯 ${escapeHtml(daily.goal.label)}</span>
+              </div>
+              <a href="${daily.game.route}" data-nav class="btn btn-primary btn-sm">${daily.isCompleted ? 'Replay ▶' : 'Play ▶'}</a>
+            </div>
+          ` : ''}
+
+          <div class="watch-pill-panel" id="${recentGames.length > 0 ? 'recents-section' : 'quickstart-section'}">
+            <div class="watch-pill-panel-copy">
+              <span class="watch-pill-eyebrow">${recentGames.length > 0 ? 'Continue Playing' : 'Quick Picks'}</span>
+              <span class="watch-pill-title">${recentGames.length > 0 ? 'Your Recent Bubbles' : 'Instant Favorites'}</span>
+            </div>
+            <div class="watch-mini-bubbles">
+              ${(recentGames.length > 0 ? recentGames : quickPicks).slice(0, 4).map((g) => `
+                <a href="${g.route}" data-nav class="watch-mini-bubble" title="Play ${escapeHtml(g.title)}" aria-label="Play ${escapeHtml(g.title)}">
+                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="44" height="44" decoding="async" />
+                </a>
+              `).join('')}
+            </div>
           </div>
         </div>
-        <div class="game-grid">${puzzlePicks.map((g) => gameCard(g)).join('')}</div>
-      </section>
+      </div>
     </main>
   `;
 }
 
 function setupHeroShowcase() {
-  const tabs = document.querySelectorAll('#featured-tabs .ft-tab');
-  const imgEl = document.getElementById('spotlight-img');
-  const titleEl = document.getElementById('spotlight-title');
-  const descEl = document.getElementById('spotlight-desc');
-  const playBtn = document.getElementById('spotlight-play-btn');
-  const randomHeroBtn = document.getElementById('hero-random-btn');
-  const randomSecBtn = document.getElementById('section-random-btn');
   const quickRandomBtn = document.getElementById('hero-quick-random-btn');
-  const spotlightBrowseBtn = document.getElementById('spotlight-browse-btn');
-
-  if (randomHeroBtn) {
-    randomHeroBtn.addEventListener('click', () => launchRandomGame());
-  }
-  if (randomSecBtn) {
-    randomSecBtn.addEventListener('click', () => launchRandomGame());
-  }
   if (quickRandomBtn) {
     quickRandomBtn.addEventListener('click', () => launchRandomGame());
   }
-  if (spotlightBrowseBtn) {
-    spotlightBrowseBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const target = document.getElementById('catalogue-section');
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
-        const searchInput = document.getElementById('home-game-search');
-        if (searchInput) searchInput.focus();
-      }
-    });
-  }
-
-  if (tabs.length) {
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        playUiSound('switch');
-        tabs.forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        const title = tab.dataset.title;
-        const desc = tab.dataset.desc;
-        const route = tab.dataset.route;
-        const thumb = tab.dataset.thumb;
-
-        if (titleEl) titleEl.textContent = title;
-        if (descEl) descEl.textContent = desc;
-        if (playBtn) playBtn.href = route;
-        if (imgEl && thumb) imgEl.src = thumb;
-      });
-    });
-  }
-
-  // Apple Watch (watchOS) Proximity Zoom Physics
-  const stage = document.getElementById('watch-hive-stage');
-  const previewTitle = document.getElementById('watch-preview-title');
-  const previewGenre = document.getElementById('watch-preview-genre');
-  if (stage) {
-    const bubbles = [...stage.querySelectorAll('.watch-bubble')];
-    let rafId = null;
-    let lastPtr = null;
-
-    const updateZoom = () => {
-      rafId = null;
-      if (!lastPtr) return;
-      let closestBubble = null;
-      let closestDist = Infinity;
-
-      for (const b of bubbles) {
-        const r = b.getBoundingClientRect();
-        const cx = r.left + r.width * 0.5;
-        const cy = r.top + r.height * 0.5;
-        const dist = Math.hypot(lastPtr.x - cx, lastPtr.y - cy);
-        if (dist < closestDist) {
-          closestDist = dist;
-          closestBubble = b;
-        }
-        // Smooth Gaussian-like watchOS falloff
-        const influence = Math.max(0, 1 - dist / 210);
-        const sc = 0.94 + influence * 0.42;
-        b.style.setProperty('--watch-scale', sc.toFixed(3));
-        b.classList.toggle('is-focused', dist < r.width * 0.6);
-      }
-
-      if (closestBubble && closestDist < 120) {
-        if (previewTitle) previewTitle.textContent = closestBubble.dataset.title || '';
-        if (previewGenre) previewGenre.textContent = closestBubble.dataset.genre || '';
-      }
-    };
-
-    stage.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      lastPtr = { x: e.clientX, y: e.clientY };
-      if (!rafId) rafId = requestAnimationFrame(updateZoom);
-    });
-
-    stage.addEventListener('pointerleave', () => {
-      lastPtr = null;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      bubbles.forEach((b) => {
-        b.style.setProperty('--watch-scale', '1');
-        b.classList.remove('is-focused');
-      });
-    });
-  }
+  setupWatchHivePhysics('home-watch-stage', 'home');
 }
 
 function setupHomePageDiscovery() {
   const searchInput = document.getElementById('home-game-search');
   const sortSelect = document.getElementById('home-sort');
   const chips = [...document.querySelectorAll('#home-genre-chips .genre-chip')];
-  const grid = document.getElementById('home-games-grid');
+  const stageWrap = document.getElementById('home-watch-stage-wrap');
   const countEl = document.getElementById('home-games-count');
   const emptyEl = document.getElementById('home-games-empty');
   const emptyMsg = document.getElementById('home-empty-msg');
   const resetBtn = document.getElementById('btn-reset-home-filter');
-  const clearRecentsBtn = document.getElementById('btn-clear-recents');
-  const recentsSection = document.getElementById('recents-section');
-  const heroExploreCta = document.getElementById('hero-explore-cta');
 
-  if (heroExploreCta) {
-    heroExploreCta.addEventListener('click', (e) => {
-      e.preventDefault();
-      const target = document.getElementById('catalogue-section');
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
-        if (searchInput) searchInput.focus();
-      }
-    });
-  }
-
-  const daily = getDailyChallenge();
-  const shareDailyBtn = document.getElementById('btn-share-daily');
-  if (shareDailyBtn && daily) {
-    shareDailyBtn.addEventListener('click', () => {
-      shareGameScore(daily.game.id);
-    });
-  }
-
-  if (clearRecentsBtn && recentsSection) {
-    clearRecentsBtn.addEventListener('click', () => {
-      playUiSound('click');
-      try { localStorage.removeItem('dk:recent-games'); } catch (_) {}
-      recentsSection.style.transition = 'opacity 0.25s ease';
-      recentsSection.style.opacity = '0';
-      setTimeout(() => {
-        recentsSection.remove();
-      }, 250);
-      showToast('Recently played history cleared', 'info');
-    });
-  }
-
-  if (!grid || !chips.length) return;
+  if (!stageWrap || !chips.length) return;
 
   const all = publishedGames();
+  const dailyId = getDailyChallenge()?.game?.id || null;
   let genreSel = 'all';
   let query = '';
 
@@ -1127,12 +1027,15 @@ function setupHomePageDiscovery() {
       return (b.added || '').localeCompare(a.added || '');
     });
 
-    grid.innerHTML = sorted.map((g) => gameCard(g)).join('');
-    setupCardFavorites();
-    setupCardHoverSounds();
+    stageWrap.innerHTML = sorted.length
+      ? renderWatchHiveStage('home-watch-stage', sorted, { dailyId })
+      : '';
+    if (sorted.length) {
+      setupWatchHivePhysics('home-watch-stage', 'home');
+    }
 
     if (countEl) {
-      countEl.textContent = `Showing ${sorted.length} ${sorted.length === 1 ? 'game' : 'games'}${genreSel !== 'all' ? ` in ${genreSel === 'favorites' ? 'Favorites' : (genre(genreSel)?.label || genreSel)}` : ''}`;
+      countEl.textContent = `${sorted.length} ${sorted.length === 1 ? 'Game' : 'Games'}${genreSel !== 'all' ? ` · ${genreSel === 'favorites' ? 'Favorites' : (genre(genreSel)?.label || genreSel)}` : ' · Zero Installs'}`;
     }
 
     if (emptyEl) {
@@ -1140,11 +1043,11 @@ function setupHomePageDiscovery() {
       if (genreSel === 'favorites' && sorted.length === 0) {
         const h2 = emptyEl.querySelector('h2');
         if (h2) h2.textContent = 'No favorites saved yet.';
-        if (emptyMsg) emptyMsg.textContent = 'Click the ★ star on any game card to bookmark your favorites here!';
+        if (emptyMsg) emptyMsg.textContent = 'Tap ☆ Favorite in the dock to bookmark games here!';
       } else {
         const h2 = emptyEl.querySelector('h2');
         if (h2) h2.textContent = 'No games found.';
-        if (emptyMsg) emptyMsg.textContent = query ? `No games match "${escapeHtml(query)}". Try searching for "tetris", "snake", or "neon".` : 'No games match the selected filters.';
+        if (emptyMsg) emptyMsg.textContent = query ? `No games match "${escapeHtml(query)}". Try "tetris", "snake", or "neon".` : 'No games match the selected filters.';
       }
     }
   };
@@ -1195,48 +1098,48 @@ function setupHomePageDiscovery() {
 function renderExplorePage() {
   const all = publishedGames();
   const populatedGenres = genres.filter((g) => genreGameCount(g.slug) > 0);
+  const dailyId = getDailyChallenge()?.game?.id || null;
 
   return `
     <main class="page-shell explore-page">
-      <div class="section-header">
-        <div class="copy">
-          <div class="eyebrow">LIBRARY</div>
-          <h1>All Games (${all.length})</h1>
-          <p>Instant search by title, category, or tags. Filter by genre in real time.</p>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" id="explore-random-btn">${diceSvg()} Random Pick</button>
-      </div>
-      <div class="search-sort">
-        <div class="search-shell explore-search">
-          <input id="explore-search" type="search" placeholder="Search by game title, category, or tag…" aria-label="Search games" />
-          ${searchSvg()}
-        </div>
-        <div class="select-shell">
-          <select id="explore-sort" aria-label="Sort games">
-            <option value="popular">Most Popular</option>
-            <option value="added">Newest Added</option>
-            <option value="title">Alphabetical (A–Z)</option>
-          </select>
-        </div>
-      </div>
-      <div id="explore-genre-filters" class="chip-list explore-filters">
-        <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All Genres (${all.length})</button>
-        <button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${getFavorites().length})</button>
-        ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
-      </div>
-      <p id="explore-count" class="directory-count">${all.length} games available</p>
-      <div id="explore-results" class="game-grid">${all.map((g) => gameCard(g)).join('')}</div>
-      <div id="explore-empty" class="empty-state hidden">
-        <h2>No games found.</h2>
-        <p>Try searching for "tetris", "snake", "jump", or "puzzle".</p>
-      </div>
+      <div class="watch-universe">
+        <section class="watch-top-controls" aria-label="Explore controls">
+          <div class="watch-title-group">
+            <h1>All Games Hive</h1>
+            <span class="watch-count-pill" id="explore-count">${all.length} games available</span>
+          </div>
+          <div class="watch-filter-tools">
+            <div class="watch-search-pill">
+              <input id="explore-search" type="search" placeholder="Search bubbles…" aria-label="Search games" />
+              ${searchSvg()}
+            </div>
+            <div class="select-shell">
+              <select id="explore-sort" aria-label="Sort games">
+                <option value="popular">Popular</option>
+                <option value="added">Newest</option>
+                <option value="title">A–Z</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="explore-random-btn">${diceSvg()} Random Pick</button>
+          </div>
+        </section>
 
-      <!-- Policy-Compliant Advertisement Placement Candidate -->
-      <div class="ad-slot-wrapper" aria-label="Advertisement container">
-        <span class="ad-label">ADVERTISEMENT</span>
-        <div class="ad-slot">
-          <span class="ad-slot-placeholder-text">Reserved Leaderboard Placement · DevKitra Gaming · Non-Intrusive Layout</span>
+        <div id="explore-genre-filters" class="watch-genre-bar" role="tablist" aria-label="Filter games by genre">
+          <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All Genres (${all.length})</button>
+          <button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${getFavorites().length})</button>
+          ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
         </div>
+
+        <section class="watch-hive-section" aria-label="All games bubble launcher">
+          <div id="explore-results" style="width: 100%;">
+            ${renderWatchHiveStage('explore-watch-stage', all, { dailyId })}
+          </div>
+          <div id="explore-empty" class="empty-state hidden">
+            <h2>No games found.</h2>
+            <p>Try searching for "tetris", "snake", "jump", or "puzzle".</p>
+          </div>
+          ${renderWatchDock('explore', all[0])}
+        </section>
       </div>
     </main>
   `;
@@ -1258,6 +1161,7 @@ function setupExplore() {
   let genreSel = 'all';
   let q = '';
   const all = publishedGames();
+  const dailyId = getDailyChallenge()?.game?.id || null;
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('genre') === 'favorites') {
@@ -1292,17 +1196,23 @@ function setupExplore() {
       return (b.added || '').localeCompare(a.added || '');
     });
 
-    results.innerHTML = sorted.map((g) => gameCard(g)).join('');
-    setupCardFavorites();
-    setupCardHoverSounds();
+    results.innerHTML = sorted.length
+      ? renderWatchHiveStage('explore-watch-stage', sorted, { dailyId })
+      : '';
+    if (sorted.length) {
+      setupWatchHivePhysics('explore-watch-stage', 'explore');
+    }
+
     empty.classList.toggle('hidden', sorted.length > 0);
     if (genreSel === 'favorites' && sorted.length === 0) {
-      empty.innerHTML = '<h2>No favorites saved yet.</h2><p>Click the ★ star on any game card to bookmark your favorites here!</p>';
+      empty.innerHTML = '<h2>No favorites saved yet.</h2><p>Tap ☆ Favorite in the dock to bookmark games here!</p>';
     } else {
       empty.innerHTML = '<h2>No games found.</h2><p>Try searching for "tetris", "snake", "jump", or "puzzle".</p>';
     }
     count.textContent = `${sorted.length} ${sorted.length === 1 ? 'game available' : 'games available'}`;
   };
+
+  setupWatchHivePhysics('explore-watch-stage', 'explore');
 
   chips.forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -1334,24 +1244,33 @@ function renderGenrePage(slug) {
   const g = genre(slug);
   if (!g) return renderNotFoundPage();
   const list = gamesInGenre(slug);
+  const dailyId = getDailyChallenge()?.game?.id || null;
 
   return `
     <main class="page-shell genre-page">
-      <div class="section-header">
-        <div class="copy">
-          <div class="eyebrow">CATEGORY</div>
-          <h1>${escapeHtml(g.label)} Games</h1>
-          <p>${escapeHtml(g.description)}</p>
-        </div>
-        <a href="/explore" data-nav class="btn btn-secondary btn-sm">All Categories →</a>
+      <div class="watch-universe">
+        <section class="watch-top-controls">
+          <div class="watch-title-group">
+            <h1>${escapeHtml(g.label)} Hive</h1>
+            <span class="watch-count-pill">${list.length} game${list.length === 1 ? '' : 's'}</span>
+          </div>
+          <a href="/explore" data-nav class="btn btn-secondary btn-sm">All Categories →</a>
+        </section>
+
+        ${list.length
+          ? `<section class="watch-hive-section" aria-label="${escapeHtml(g.label)} games bubble launcher">
+              ${renderWatchHiveStage('genre-watch-stage', list, { dailyId })}
+              ${renderWatchDock('genre', list[0])}
+            </section>`
+          : `<div class="empty-state"><h2>No ${escapeHtml(g.label)} games yet.</h2><p>Check back soon.</p></div>`
+        }
       </div>
-      <p class="directory-count">${list.length} game${list.length === 1 ? '' : 's'} in this category</p>
-      ${list.length
-        ? `<div class="game-grid">${list.map((game) => gameCard(game)).join('')}</div>`
-        : `<div class="empty-state"><h2>No ${escapeHtml(g.label)} games yet.</h2><p>Check back soon.</p></div>`
-      }
     </main>
   `;
+}
+
+function setupGenrePage() {
+  setupWatchHivePhysics('genre-watch-stage', 'genre');
 }
 
 /* ------------------------------------------------------------------ */
@@ -1541,16 +1460,7 @@ function renderGamePage(slug) {
               return gen ? `<a href="/genre/${ge}" data-nav class="genre-tag-link">${escapeHtml(gen.label)}</a>` : '';
             }).filter(Boolean).join('')}
           </div>
-          <div class="related-list">${related.map((r) => `
-            <a href="${r.route}" data-nav class="related-item">
-              ${r.thumbnail ? `<img class="related-thumb" src="${r.thumbnail}" alt="" loading="lazy" width="80" height="50" decoding="async" />` : ''}
-              <div class="related-text">
-                <span class="related-title">${escapeHtml(r.title)}</span>
-                <span class="related-genre">${r.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ')}</span>
-              </div>
-              <span class="related-play">Play →</span>
-            </a>
-          `).join('')}</div>
+          ${renderWatchHiveStage('related-watch-stage', related, { compact: true })}
         </div>
       </div>
     </main>
@@ -1592,6 +1502,8 @@ function setupGamePage(slug) {
   if (randomBtn) {
     randomBtn.addEventListener('click', () => launchRandomGame(game.id));
   }
+
+  setupWatchHivePhysics('related-watch-stage');
 
   function postToGame(payload) {
     if (frame && frame.contentWindow) {
@@ -2787,6 +2699,7 @@ function renderCurrentPage() {
     setupHomePageDiscovery();
   }
   if (route.page === 'explore') setupExplore();
+  if (route.page === 'genre') setupGenrePage();
   if (route.page === 'game') setupGamePage(route.slug);
   if (route.page === 'contact') setupContactPage();
 }
