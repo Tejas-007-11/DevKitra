@@ -15,9 +15,10 @@ const SITE_NAME = 'DevKitra Gaming';
 const SITE_EMAIL = 'devkitragaming@gmail.com';
 
 const NAV = [
-  { label: 'Hive', href: '/' },
+  { label: 'Home', href: '/' },
+  { label: 'All Games', href: '/explore' },
   { label: 'About', href: '/about' },
-  { label: 'Support', href: '/contact' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 const GAME_TAGS = {
@@ -525,27 +526,31 @@ function menuSvg(open) {
 
 function renderHeader(path) {
   const navMarkup = NAV.map(({ label, href }) => {
-    const active = path === href || (href === '/' && (path === '/explore' || path.startsWith('/genre/')));
-    return `<a href="${href}" data-nav class="island-link${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+    const active = path === href || (href === '/explore' && (path.startsWith('/genre/') || path.startsWith('/game/')));
+    return `<a href="${href}" data-nav class="nav-link${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
   }).join('');
 
   return `
-    <div class="layout watch-os-shell">
+    <div class="layout">
       <div class="app-main">
-        <header class="watch-island-wrap">
-          <div class="watch-island">
+        <header class="site-header">
+          <div class="topbar">
             ${brandMarkup()}
-            <nav class="island-nav" id="main-nav" aria-label="Main navigation">${navMarkup}</nav>
-            <div class="island-actions">
+            <nav class="main-nav" id="main-nav" aria-label="Main navigation">${navMarkup}</nav>
+            <div class="header-actions">
               <div class="search-shell header-search" id="header-search">
-                <input id="global-search" type="search" placeholder="Search (/)…" aria-label="Search games" />
+                <input id="global-search" type="search" placeholder="Search games (/)…" aria-label="Search games" />
                 ${searchSvg()}
                 <div id="search-results" class="search-results hidden" role="listbox" aria-label="Game search results"></div>
               </div>
               <button id="search-toggle" type="button" class="icon-button" aria-label="Search games">${searchSvg()}</button>
-              <button id="surprise-btn" type="button" class="icon-button" title="Play a random game" aria-label="Play a random game">${diceSvg()}</button>
+              <button id="surprise-btn" type="button" class="btn-random" title="Play a random game">
+                ${diceSvg()}
+                <span class="btn-random-text">Random</span>
+              </button>
               <button id="sound-toggle" type="button" class="icon-button ${soundEnabled ? 'active' : ''}" aria-label="Toggle sound FX" title="Toggle sound FX">${soundIcon(soundEnabled)}</button>
               <button id="theme-toggle" type="button" class="icon-button" aria-label="Toggle color theme">${themeIcon(getTheme())}</button>
+              <button id="nav-toggle" type="button" class="icon-button nav-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">${menuSvg(false)}</button>
             </div>
           </div>
         </header>
@@ -555,15 +560,65 @@ function renderHeader(path) {
 
 function renderFooter() {
   const currentYear = new Date().getFullYear();
+  const totalGames = publishedGames().length;
   return `
-    <footer class="watch-whisper-footer">
-      <a href="/explore" data-nav>All ${publishedGames().length} Games</a>
-      <span aria-hidden="true">·</span>
-      <a href="/privacy" data-nav>Privacy</a>
-      <span aria-hidden="true">·</span>
-      <a href="/terms" data-nav>Terms</a>
-      <span aria-hidden="true">·</span>
-      <span>© ${currentYear} ${SITE_NAME}</span>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-grid">
+          <div class="footer-col footer-col-brand">
+            <div class="footer-brand">${SITE_NAME}</div>
+            <p class="footer-desc">
+              Independent browser gaming platform delivering ${totalGames} original, 100% free 2D games with zero downloads, no sign-ups, and offline score saving.
+            </p>
+            <div class="footer-contact-badge">
+              <span class="footer-contact-label">Support &amp; Inquiries</span>
+              <a href="mailto:${SITE_EMAIL}" class="footer-email-link">${SITE_EMAIL}</a>
+            </div>
+          </div>
+
+          <div class="footer-col">
+            <h4>Games</h4>
+            <ul>
+              <li><a href="/explore" data-nav>All ${totalGames} Games</a></li>
+              <li><a href="/genre/arcade" data-nav>Arcade &amp; Survival</a></li>
+              <li><a href="/genre/puzzle" data-nav>Brain &amp; Logic Puzzles</a></li>
+              <li><a href="/genre/reflex" data-nav>Reflex &amp; Reaction</a></li>
+              <li><a href="/genre/classic" data-nav>Retro Classics</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Platform</h4>
+            <ul>
+              <li><a href="/about" data-nav>About DevKitra</a></li>
+              <li><a href="/contact" data-nav>Contact &amp; Bug Reports</a></li>
+              <li><a href="/about#faq" data-nav>FAQ</a></li>
+              <li><a href="/contact" data-nav>Developer Submissions</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Legal</h4>
+            <ul>
+              <li><a href="/privacy" data-nav>Privacy Policy</a></li>
+              <li><a href="/terms" data-nav>Terms of Service</a></li>
+              <li><a href="/privacy#advertising" data-nav>Cookie &amp; Ad Choices</a></li>
+              <li><a href="/terms#dmca" data-nav>DMCA Notice</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <div class="footer-copy">© ${currentYear} ${SITE_NAME}. All games run 100% client-side in your browser.</div>
+          <div class="footer-bottom-links">
+            <a href="/privacy" data-nav>Privacy</a>
+            <span class="footer-sep">·</span>
+            <a href="/terms" data-nav>Terms</a>
+            <span class="footer-sep">·</span>
+            <a href="/contact" data-nav>Support</a>
+          </div>
+        </div>
+      </div>
     </footer>
     </div></div>
   `;
@@ -884,53 +939,135 @@ function renderHomePage() {
   const all = [...publishedGames()];
   const populatedGenres = genres.filter((g) => genreGameCount(g.slug) > 0);
   const spotlightGame = all.find((g) => g.id === 'neon-bastion') || all[0];
+  const recentIds = getRecentGames();
+  const recentGames = recentIds.map((id) => all.find((g) => g.id === id)).filter(Boolean);
+  const quickPicks = all.filter((g) => ['neon-bastion', 'tetris', 'road-hopper', 'snake'].includes(g.id));
   const favCount = getFavorites().length;
   const daily = getDailyChallenge();
   const dailyId = daily?.game?.id || null;
 
   return `
-    <main class="watch-spatial-page home-page">
-      <!-- Borderless Full-Viewport Spatial Honeycomb Canvas -->
-      <section class="watch-spatial-canvas" aria-label="Interactive Game Bubble Launcher">
-        <div id="home-watch-stage-wrap" class="watch-stage-full">
-          ${renderWatchHiveStage('home-watch-stage', all, { dailyId })}
+    <main class="page-shell home-page">
+      <!-- 1. Industry-Standard Asymmetric Split Hero + watchOS Honeycomb Showcase -->
+      <section class="hero-split" aria-label="Hero showcase">
+        <div class="hero-copy">
+          <div class="hero-pill-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>${all.length} Free Instant Browser Games</span>
+          </div>
+          <h1 class="hero-main-title">
+            Play Instant Arcade &amp; Puzzle Games. <span class="highlight-text">Zero Installs.</span>
+          </h1>
+          <p class="hero-main-lead">
+            Handcrafted 60 FPS HTML5 games built for phones, tablets, and laptops. No downloads, no sign-ups, and offline high-score saving.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#catalogue-section" class="btn btn-primary btn-lg" id="hero-explore-cta">Browse All ${all.length} Games ↓</a>
+            <button type="button" class="btn btn-secondary btn-lg" id="hero-quick-random-btn">${diceSvg()} Surprise Me</button>
+          </div>
+          <div class="hero-metrics-row">
+            <div class="hero-metric">
+              <strong>${all.length}</strong>
+              <span>Original Games</span>
+            </div>
+            <div class="hero-metric-sep" aria-hidden="true"></div>
+            <div class="hero-metric">
+              <strong>0 MB</strong>
+              <span>Downloads</span>
+            </div>
+            <div class="hero-metric-sep" aria-hidden="true"></div>
+            <div class="hero-metric">
+              <strong>60 FPS</strong>
+              <span>All Devices</span>
+            </div>
+          </div>
         </div>
 
-        <div id="home-games-empty" class="empty-state hidden">
-          <h2>No games match your filter.</h2>
-          <p id="home-empty-msg">Try another keyword or reset filters.</p>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
+        <div class="hero-watch-card">
+          <div class="hero-watch-card-top">
+            <span class="eyebrow" style="margin:0;">WATCHOS HIVE LAUNCHER</span>
+            <span class="hero-watch-hint">Hover to zoom · Tap to play</span>
+          </div>
+          <div id="home-watch-stage-wrap">
+            ${renderWatchHiveStage('home-watch-stage', all, { dailyId })}
+          </div>
+          ${renderWatchDock('home', spotlightGame)}
         </div>
       </section>
 
-      <!-- Floating Bottom watchOS Smart Dock -->
-      <section class="watch-floating-dock" aria-label="Launcher dock and filters">
-        <div class="watch-dock-toolbar">
-          <div id="home-genre-chips" class="watch-genre-bar" role="tablist" aria-label="Filter games by genre">
-            <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All (${all.length})</button>
-            ${favCount > 0 ? `<button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favs (${favCount})</button>` : ''}
-            ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)}</button>`).join('')}
+      <!-- 2. Aligned 2-Column Bento: Daily Challenge + Continue Playing -->
+      <section class="home-bento-row" aria-label="Daily mission and quick resume">
+        ${daily ? `
+          <div class="bento-card bento-daily ${daily.isCompleted ? 'is-complete' : ''}">
+            <div class="bento-card-head">
+              <span class="daily-tag">📅 DAILY CHALLENGE</span>
+              <span class="daily-pill-status ${daily.isCompleted ? 'complete' : 'active'}">${daily.isCompleted ? '✓ Completed' : 'Active Mission'}</span>
+            </div>
+            <div class="bento-daily-body">
+              <img src="${daily.game.thumbnail}" alt="${escapeHtml(daily.game.title)}" class="bento-daily-thumb" width="120" height="75" loading="lazy" decoding="async" />
+              <div class="bento-daily-copy">
+                <h3><a href="${daily.game.route}" data-nav>${escapeHtml(daily.game.title)}</a></h3>
+                <p>🎯 <strong>Mission:</strong> ${escapeHtml(daily.goal.label)}</p>
+              </div>
+              <a href="${daily.game.route}" data-nav class="btn btn-primary btn-sm">${daily.isCompleted ? 'Replay ▶' : 'Play ▶'}</a>
+            </div>
           </div>
-          <div class="watch-dock-quick">
-            ${daily ? `
-              <a href="${daily.game.route}" data-nav class="watch-daily-pill ${daily.isCompleted ? 'done' : ''}" title="Daily Challenge: ${escapeHtml(daily.goal.label)}">
-                <span>🎯 Daily</span>
+        ` : ''}
+
+        <div class="bento-card bento-recents">
+          <div class="bento-card-head">
+            <span class="eyebrow" style="margin:0;">${recentGames.length > 0 ? 'CONTINUE PLAYING' : 'INSTANT PICKS'}</span>
+            <span class="bento-sub-note">${recentGames.length > 0 ? 'Saved locally' : '1-click launch'}</span>
+          </div>
+          <div class="bento-quick-list">
+            ${(recentGames.length > 0 ? recentGames : quickPicks).slice(0, 4).map((g) => `
+              <a href="${g.route}" data-nav class="bento-quick-item" aria-label="Play ${escapeHtml(g.title)}">
+                <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="48" height="48" loading="lazy" decoding="async" />
+                <span>${escapeHtml(g.title)}</span>
               </a>
-            ` : ''}
-            <div class="watch-search-pill">
-              <input id="home-game-search" type="search" placeholder="Filter…" aria-label="Search all games" autocomplete="off" />
-              ${searchSvg()}
-            </div>
-            <div class="select-shell">
-              <select id="home-sort" aria-label="Sort games">
-                <option value="popular">Popular</option>
-                <option value="added">Newest</option>
-                <option value="title">A–Z</option>
-              </select>
-            </div>
+            `).join('')}
           </div>
         </div>
-        ${renderWatchDock('home', spotlightGame)}
+      </section>
+
+      <!-- 3. Aligned Complete Game Catalogue -->
+      <section class="section section-catalogue" id="catalogue-section">
+        <div class="section-header">
+          <div class="copy">
+            <div class="eyebrow">GAME LIBRARY</div>
+            <h2>All Games (${all.length})</h2>
+            <p>Filter by genre, search by title, or sort to find your next challenge.</p>
+          </div>
+          <span id="home-games-count" class="directory-count">${all.length} games available</span>
+        </div>
+
+        <div class="catalogue-toolbar">
+          <div class="search-shell home-search-shell">
+            <input id="home-game-search" type="search" placeholder="Search by game name, genre, or tag…" aria-label="Search all games" autocomplete="off" />
+            ${searchSvg()}
+          </div>
+          <div class="select-shell">
+            <select id="home-sort" aria-label="Sort games">
+              <option value="popular">Most Popular</option>
+              <option value="added">Newest Added</option>
+              <option value="title">Alphabetical (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="home-genre-chips" class="chip-list catalogue-chips">
+          <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All Games (${all.length})</button>
+          ${favCount > 0 ? `<button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${favCount})</button>` : ''}
+          ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
+        </div>
+
+        <div id="home-games-grid" class="game-grid">${all.map((g) => gameCard(g)).join('')}</div>
+
+        <div id="home-games-empty" class="empty-state hidden">
+          <h2>No games found.</h2>
+          <p id="home-empty-msg">No games match your query. Try searching for "tetris", "snake", or "neon".</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
+        </div>
       </section>
     </main>
   `;
@@ -938,8 +1075,16 @@ function renderHomePage() {
 
 function setupHeroShowcase() {
   const quickRandomBtn = document.getElementById('hero-quick-random-btn');
+  const heroExploreCta = document.getElementById('hero-explore-cta');
   if (quickRandomBtn) {
     quickRandomBtn.addEventListener('click', () => launchRandomGame());
+  }
+  if (heroExploreCta) {
+    heroExploreCta.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = document.getElementById('catalogue-section');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
   }
   setupWatchHivePhysics('home-watch-stage', 'home');
 }
@@ -948,16 +1093,15 @@ function setupHomePageDiscovery() {
   const searchInput = document.getElementById('home-game-search');
   const sortSelect = document.getElementById('home-sort');
   const chips = [...document.querySelectorAll('#home-genre-chips .genre-chip')];
-  const stageWrap = document.getElementById('home-watch-stage-wrap');
+  const grid = document.getElementById('home-games-grid');
   const countEl = document.getElementById('home-games-count');
   const emptyEl = document.getElementById('home-games-empty');
   const emptyMsg = document.getElementById('home-empty-msg');
   const resetBtn = document.getElementById('btn-reset-home-filter');
 
-  if (!stageWrap || !chips.length) return;
+  if (!grid || !chips.length) return;
 
   const all = publishedGames();
-  const dailyId = getDailyChallenge()?.game?.id || null;
   let genreSel = 'all';
   let query = '';
 
@@ -985,15 +1129,12 @@ function setupHomePageDiscovery() {
       return (b.added || '').localeCompare(a.added || '');
     });
 
-    stageWrap.innerHTML = sorted.length
-      ? renderWatchHiveStage('home-watch-stage', sorted, { dailyId })
-      : '';
-    if (sorted.length) {
-      setupWatchHivePhysics('home-watch-stage', 'home');
-    }
+    grid.innerHTML = sorted.map((g) => gameCard(g)).join('');
+    setupCardFavorites();
+    setupCardHoverSounds();
 
     if (countEl) {
-      countEl.textContent = `${sorted.length} ${sorted.length === 1 ? 'Game' : 'Games'}${genreSel !== 'all' ? ` · ${genreSel === 'favorites' ? 'Favorites' : (genre(genreSel)?.label || genreSel)}` : ' · Zero Installs'}`;
+      countEl.textContent = `${sorted.length} ${sorted.length === 1 ? 'game' : 'games'} available`;
     }
 
     if (emptyEl) {
@@ -1001,7 +1142,7 @@ function setupHomePageDiscovery() {
       if (genreSel === 'favorites' && sorted.length === 0) {
         const h2 = emptyEl.querySelector('h2');
         if (h2) h2.textContent = 'No favorites saved yet.';
-        if (emptyMsg) emptyMsg.textContent = 'Tap ☆ Favorite in the dock to bookmark games here!';
+        if (emptyMsg) emptyMsg.textContent = 'Click the ★ star on any game card to bookmark your favorites here!';
       } else {
         const h2 = emptyEl.querySelector('h2');
         if (h2) h2.textContent = 'No games found.';
@@ -1713,24 +1854,19 @@ window.addEventListener('message', (event) => {
 
 function renderAboutPage() {
   const totalGames = publishedGames().length;
-  const aboutCategories = [
-    { slug: 'arcade', icon: '🚀', label: 'Arcade', desc: 'High-energy survival shooters, circular arena defense, and cosmic combat.', grad: 'linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%)' },
-    { slug: 'puzzle', icon: '🧩', label: 'Puzzle', desc: 'Smart number-match games like 2048, spatial logic, and grid challenges.', grad: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)' },
-    { slug: 'reflex', icon: '⚡', label: 'Reflex', desc: 'One-touch gravity flipping, rhythm courses, and reaction benchmarks.', grad: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)' },
-    { slug: 'classic', icon: '👾', label: 'Classic', desc: 'Modernized homages to snake, paddle tennis, and brick breakers.', grad: 'linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%)' },
-    { slug: 'casual', icon: '🎯', label: 'Casual', desc: 'Relaxing loop puzzles, tower stacking, and quick stress-relief hits.', grad: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)' },
-    { slug: 'sports', icon: '🏓', label: 'Sports', desc: 'Fast-paced table tennis, mini golf physics, and smart AI duels.', grad: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)' },
-  ];
 
   return `
     <main class="page-shell about-page">
-      <div class="watch-about-universe">
-        <!-- Spatial Hero Pod -->
-        <header class="watch-about-hero">
-          <div class="watch-count-pill">✨ ABOUT DEVKITRA GAMING</div>
-          <h1>Instant Browser Games.<br/><span class="watch-gradient-text">Zero Downloads. Infinite Play.</span></h1>
+      <div class="about-container">
+        <!-- Proper Centered Editorial Hero -->
+        <header class="about-hero">
+          <div class="hero-pill-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>ABOUT DEVKITRA GAMING</span>
+          </div>
+          <h1>Free Instant Browser Games. <span class="highlight-text">Zero Downloads.</span></h1>
           <p class="about-lead">
-            Original, high-performance 2D HTML5 games crafted to launch in under a second on phones, tablets, and laptops — <strong>100% free</strong>, no accounts, and zero paywalls.
+            We craft original, 60 FPS HTML5 Canvas games built to launch instantly on phones, tablets, and laptops — <strong>100% free</strong>, no accounts, and zero paywalls.
           </p>
           <div class="about-hero-actions">
             <a href="/explore" class="btn btn-primary btn-lg" data-nav>Explore ${totalGames} Games ▶</a>
@@ -1738,159 +1874,185 @@ function renderAboutPage() {
           </div>
         </header>
 
-        <!-- Circular watchOS Stat Honeycomb -->
-        <section class="watch-hive-section watch-about-hive" aria-label="Platform highlights">
-          <div class="watch-hive-stage" id="about-stats-hive">
-            <div class="watch-hive-row">
-              <div class="watch-bubble watch-stat-bubble" style="background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);">
-                <span class="stat-number">${totalGames}</span>
-                <span class="stat-label">Games</span>
-              </div>
-              <div class="watch-bubble watch-stat-bubble" style="background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%);">
-                <span class="stat-number">0 MB</span>
-                <span class="stat-label">Installs</span>
-              </div>
-              <div class="watch-bubble watch-stat-bubble" style="background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);">
-                <span class="stat-number">60 FPS</span>
-                <span class="stat-label">Smooth</span>
-              </div>
-              <div class="watch-bubble watch-stat-bubble" style="background: linear-gradient(135deg, #ede9fe 0%, #f5f3ff 100%);">
-                <span class="stat-number">100%</span>
-                <span class="stat-label">Free</span>
-              </div>
+        <!-- 4-Column Aligned Metrics Strip -->
+        <section class="about-stats-bar" aria-label="Platform metrics">
+          <div class="stat-cell">
+            <span class="stat-number">${totalGames}</span>
+            <span class="stat-label">Handcrafted Games</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-number">0 MB</span>
+            <span class="stat-label">Downloads Needed</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-number">60 FPS</span>
+            <span class="stat-label">Canvas Performance</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-number">100%</span>
+            <span class="stat-label">Free &amp; Private</span>
+          </div>
+        </section>
+
+        <!-- 3x2 Bento Feature Grid -->
+        <section class="about-section">
+          <div class="about-section-header">
+            <span class="eyebrow">THE DEVKITRA STANDARD</span>
+            <h2>Built for Instant, Uninterrupted Play</h2>
+            <p>Every detail is engineered for speed, clarity, and universal device compatibility.</p>
+          </div>
+
+          <div class="about-features-grid">
+            <div class="about-feature-card">
+              <div class="feature-icon" aria-hidden="true">⚡</div>
+              <h3>Instant Launch</h3>
+              <p>Zero installers or app store approvals. Click any game and start playing in under a second across Chrome, Safari, Edge, and Firefox.</p>
+            </div>
+            <div class="about-feature-card">
+              <div class="feature-icon" aria-hidden="true">🎮</div>
+              <h3>100% Free Forever</h3>
+              <p>Every game in the DevKitra library is completely free with no locked levels, no subscriptions, and no pay-to-win mechanics.</p>
+            </div>
+            <div class="about-feature-card">
+              <div class="feature-icon" aria-hidden="true">🛡️</div>
+              <h3>Zero Accounts Needed</h3>
+              <p>No sign-ups, no passwords, and no tracking profiles. Your privacy stays intact from the moment you land on the site.</p>
+            </div>
+            <div class="about-feature-card">
+              <div class="feature-icon" aria-hidden="true">📱</div>
+              <h3>Phone, Tablet &amp; Laptop Ready</h3>
+              <p>Responsive touch controls, dynamic viewport scaling, and precision keyboard support adapt seamlessly to any screen size.</p>
+            </div>
+            <div class="about-feature-card">
+              <div class="feature-icon" aria-hidden="true">🏆</div>
+              <h3>Local High Scores</h3>
+              <p>Personal bests, daily challenge completions, and favorite games save automatically inside your browser's local storage.</p>
+            </div>
+            <div class="about-feature-card">
+              <div class="feature-icon" aria-hidden="true">🔊</div>
+              <h3>Procedural Web Audio</h3>
+              <p>Lightweight synthesized sound effects deliver crisp arcade feedback without downloading heavy audio bundles.</p>
             </div>
           </div>
         </section>
 
-        <!-- Interactive Category Honeycomb -->
-        <section class="watch-hive-section" aria-label="Browse game categories">
-          <div class="watch-about-subhead">
-            <span class="watch-count-pill">CURATED WORLDS</span>
-            <h2>Hover a Category Bubble</h2>
+        <!-- 3x2 Category Explorer Grid -->
+        <section class="about-section">
+          <div class="about-section-header">
+            <span class="eyebrow">GAME CATEGORIES</span>
+            <h2>Explore Curated Worlds</h2>
+            <p>Pick a category that matches your mood — from fast reflex action to calm logic puzzles.</p>
           </div>
 
-          <div class="watch-hive-stage" id="about-genre-hive">
-            <div class="watch-hive-row">
-              ${aboutCategories.slice(0, 3).map((c) => `
-                <a href="/genre/${c.slug}" data-nav class="watch-bubble watch-cat-bubble" style="background: ${c.grad};"
-                  data-title="${escapeHtml(c.label)}" data-desc="${escapeHtml(c.desc)}" data-route="/genre/${c.slug}">
-                  <span class="watch-cat-emoji" aria-hidden="true">${c.icon}</span>
-                  <span class="watch-bubble-label">${escapeHtml(c.label)}</span>
-                </a>
-              `).join('')}
-            </div>
-            <div class="watch-hive-row">
-              ${aboutCategories.slice(3, 6).map((c) => `
-                <a href="/genre/${c.slug}" data-nav class="watch-bubble watch-cat-bubble" style="background: ${c.grad};"
-                  data-title="${escapeHtml(c.label)}" data-desc="${escapeHtml(c.desc)}" data-route="/genre/${c.slug}">
-                  <span class="watch-cat-emoji" aria-hidden="true">${c.icon}</span>
-                  <span class="watch-bubble-label">${escapeHtml(c.label)}</span>
-                </a>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="watch-dock" id="about-cat-dock" aria-live="polite">
-            <div class="watch-dock-info">
-              <div class="watch-dock-copy">
-                <span class="watch-dock-genre">CATEGORY SPOTLIGHT</span>
-                <h3 class="watch-dock-title" id="about-cat-dock-title">${aboutCategories[0].label}</h3>
-                <p class="watch-dock-desc" id="about-cat-dock-desc">${aboutCategories[0].desc}</p>
+          <div class="about-genres-grid">
+            <a href="/genre/arcade" class="about-genre-card" data-nav>
+              <div class="genre-badge-icon" aria-hidden="true">🚀</div>
+              <div class="genre-details">
+                <h3>Arcade &amp; Survival</h3>
+                <p>High-energy survival shooters, circular arena defense, and cosmic combat challenges.</p>
+                <span class="genre-link-text">Browse Arcade →</span>
               </div>
+            </a>
+            <a href="/genre/puzzle" class="about-genre-card" data-nav>
+              <div class="genre-badge-icon" aria-hidden="true">🧩</div>
+              <div class="genre-details">
+                <h3>Brain &amp; Logic Puzzles</h3>
+                <p>Number-merging classics, laser mirror chambers, and spatial grid teasers.</p>
+                <span class="genre-link-text">Browse Puzzles →</span>
+              </div>
+            </a>
+            <a href="/genre/reflex" class="about-genre-card" data-nav>
+              <div class="genre-badge-icon" aria-hidden="true">⚡</div>
+              <div class="genre-details">
+                <h3>Reflex &amp; Runners</h3>
+                <p>One-touch gravity runners, highway hoppers, and millisecond reaction benchmarks.</p>
+                <span class="genre-link-text">Browse Reflex →</span>
+              </div>
+            </a>
+            <a href="/genre/classic" class="about-genre-card" data-nav>
+              <div class="genre-badge-icon" aria-hidden="true">👾</div>
+              <div class="genre-details">
+                <h3>Retro Classics</h3>
+                <p>Clean modern tributes to timeless arcade snake, brick breakers, and block drop.</p>
+                <span class="genre-link-text">Browse Classics →</span>
+              </div>
+            </a>
+            <a href="/genre/casual" class="about-genre-card" data-nav>
+              <div class="genre-badge-icon" aria-hidden="true">🎯</div>
+              <div class="genre-details">
+                <h3>Casual &amp; Quick Play</h3>
+                <p>Satisfying tower stackers, loop connectors, and quick 2-minute break games.</p>
+                <span class="genre-link-text">Browse Casual →</span>
+              </div>
+            </a>
+            <a href="/genre/sports" class="about-genre-card" data-nav>
+              <div class="genre-badge-icon" aria-hidden="true">🏓</div>
+              <div class="genre-details">
+                <h3>Sports &amp; AI Duels</h3>
+                <p>Fast table tennis rallies, curve-spin shots, and physics mini-golf courses.</p>
+                <span class="genre-link-text">Browse Sports →</span>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <!-- 2-Column Mission & Publishing Standards -->
+        <section class="about-two-col">
+          <div class="about-story-card">
+            <div class="eyebrow">OUR MISSION</div>
+            <h2>Pure Web Gaming, Reimagined</h2>
+            <p>
+              Great browser games should feel fast, clean, and effortless. At <strong>DevKitra</strong>, every title is built from scratch with modern HTML5 Canvas and Web Audio so it loads in an instant with zero clutter.
+            </p>
+          </div>
+          <div class="about-story-card">
+            <div class="eyebrow">SAFETY &amp; INTEGRITY</div>
+            <h2>100% Original &amp; Family Safe</h2>
+            <p>
+              We never distribute <code>.exe</code> files, extensions, or intrusive popups. Everything runs safely inside your browser sandbox, with direct human support via <a href="mailto:${SITE_EMAIL}" class="footer-email-link">${SITE_EMAIL}</a>.
+            </p>
+          </div>
+        </section>
+
+        <!-- 2-Column FAQ Grid -->
+        <section class="about-section" id="faq">
+          <div class="about-section-header">
+            <span class="eyebrow">FAQ</span>
+            <h2>Frequently Asked Questions</h2>
+          </div>
+
+          <div class="about-faq-grid">
+            <div class="faq-item">
+              <h3>Are all games on DevKitra 100% free?</h3>
+              <p>Yes. Every game is free to play with no subscriptions, locked levels, or microtransactions.</p>
             </div>
-            <div class="watch-dock-actions">
-              <a href="/genre/${aboutCategories[0].slug}" data-nav class="btn btn-primary" id="about-cat-dock-play">Browse Category ▶</a>
+            <div class="faq-item">
+              <h3>Do I need to download or install anything?</h3>
+              <p>Never. All games run directly in Chrome, Safari, Edge, and Firefox on any device.</p>
+            </div>
+            <div class="faq-item">
+              <h3>Do they work on phones, tablets, and laptops?</h3>
+              <p>Yes. Every game adapts to touchscreens, tablets, Chromebooks, and desktop keyboards.</p>
+            </div>
+            <div class="faq-item">
+              <h3>How are my high scores saved?</h3>
+              <p>Scores and favorites are stored locally in your browser's private storage with zero tracking.</p>
             </div>
           </div>
         </section>
 
-        <!-- Interactive Smart Stack (Why DevKitra / Mission & Standards / FAQ) -->
-        <section class="watch-smart-stack" id="about-smart-stack">
-          <div class="watch-stack-tabs" role="tablist" aria-label="About sections">
-            <button type="button" class="genre-chip active" data-stack="benefits" aria-selected="true">✨ Why DevKitra</button>
-            <button type="button" class="genre-chip" data-stack="mission" aria-selected="false">🛡️ Mission &amp; Safety</button>
-            <button type="button" class="genre-chip" data-stack="faq" aria-selected="false">❓ Quick FAQ</button>
-          </div>
-
-          <div class="watch-stack-panel" data-panel="benefits">
-            <div class="about-features-grid">
-              <div class="about-feature-card">
-                <div class="feature-icon" aria-hidden="true">⚡</div>
-                <h3>Instant Play in Seconds</h3>
-                <p>Zero installers or app store approvals. Tap any bubble and jump straight into gameplay in Chrome, Safari, Edge, or Firefox.</p>
-              </div>
-              <div class="about-feature-card">
-                <div class="feature-icon" aria-hidden="true">🛡️</div>
-                <h3>No Accounts or Passwords</h3>
-                <p>No sign-ups, no emails, and zero marketing spam. Visit DevKitra and play immediately with complete privacy.</p>
-              </div>
-              <div class="about-feature-card">
-                <div class="feature-icon" aria-hidden="true">📱</div>
-                <h3>Phones, Tablets &amp; Laptops</h3>
-                <p>Every game adapts dynamically across touchscreens, tablets, Chromebooks, and desktop keyboards.</p>
-              </div>
-              <div class="about-feature-card">
-                <div class="feature-icon" aria-hidden="true">🏆</div>
-                <h3>Offline High Scores</h3>
-                <p>Personal bests and daily challenge victories save automatically in your browser's local storage.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="watch-stack-panel hidden" data-panel="mission">
-            <div class="about-story-card">
-              <div class="eyebrow">OUR MISSION &amp; STANDARDS</div>
-              <h2>Bringing Back Pure, Safe Web Gaming</h2>
-              <p>At <strong>DevKitra</strong>, every game is handcrafted in original HTML5 Canvas 2D and procedural Web Audio — zero pirated clones, zero <code>.exe</code> downloads, and non-intrusive layouts that keep gameplay front and center.</p>
-              <p>Need help or want to submit a game idea? Reach us anytime at <a href="mailto:${SITE_EMAIL}" class="watch-footer-email">${SITE_EMAIL}</a>.</p>
-            </div>
-          </div>
-
-          <div class="watch-stack-panel hidden" data-panel="faq" id="faq">
-            <div class="about-faq-grid">
-              <div class="faq-item">
-                <h3>Are all games 100% free?</h3>
-                <p>Yes — zero subscriptions, locked levels, or paywalls.</p>
-              </div>
-              <div class="faq-item">
-                <h3>Do I need to install anything?</h3>
-                <p>Never. Every title runs natively inside your browser.</p>
-              </div>
-              <div class="faq-item">
-                <h3>Does it work on phones &amp; tablets?</h3>
-                <p>Yes! All games include responsive viewports and touch controls.</p>
-              </div>
-              <div class="faq-item">
-                <h3>How are high scores saved?</h3>
-                <p>Automatically in your device's local browser storage.</p>
-              </div>
-            </div>
-          </div>
+        <!-- Clean CTA Banner -->
+        <section class="about-cta-banner">
+          <h2>Ready to Start Playing?</h2>
+          <p>Jump into ${totalGames} handcrafted instant games — zero downloads required.</p>
+          <a href="/explore" class="btn btn-primary btn-lg" data-nav>Explore All ${totalGames} Games ▶</a>
         </section>
       </div>
     </main>
   `;
 }
 
-function setupAboutPage() {
-  setupWatchHivePhysics('about-stats-hive');
-  setupWatchHivePhysics('about-genre-hive', 'about-cat');
-
-  const tabs = [...document.querySelectorAll('#about-smart-stack .watch-stack-tabs .genre-chip')];
-  const panels = [...document.querySelectorAll('#about-smart-stack .watch-stack-panel')];
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      playUiSound('switch');
-      const target = tab.dataset.stack;
-      tabs.forEach((t) => {
-        const active = t === tab;
-        t.classList.toggle('active', active);
-        t.setAttribute('aria-selected', String(active));
-      });
-      panels.forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== target));
-    });
-  });
-}
+function setupAboutPage() {}
 
 function renderPrivacyPage() {
   return `
@@ -2080,59 +2242,75 @@ function renderContactPage() {
   return `
     <main class="page-shell contact-page">
       <div class="contact-container">
-        <!-- Hero Header -->
+        <!-- Centered Hero Header -->
         <header class="contact-hero">
-          <div class="eyebrow">GET IN TOUCH</div>
-          <h1>Contact & Player Support</h1>
-          <p>Have a question, gameplay feedback, bug report, or business inquiry? We are here to help.</p>
+          <div class="hero-pill-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>GET IN TOUCH</span>
+          </div>
+          <h1>Contact &amp; Player Support</h1>
+          <p>Have a bug report, game suggestion, or partnership inquiry? Reach our team directly or compose a structured message below.</p>
         </header>
 
-        <!-- Direct Email Card -->
-        <div class="contact-email-card">
-          <div class="email-card-info">
-            <div class="email-icon-badge">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-              </svg>
-            </div>
-            <div>
-              <div class="email-card-meta">
-                <span class="meta-label">OFFICIAL INBOX</span>
-                <span class="meta-status"><span class="status-dot"></span>Replies within 24–48 hours</span>
+        <!-- Clean 2-Column Support Grid -->
+        <div class="contact-grid-layout">
+          <aside class="contact-sidebar">
+            <div class="contact-email-card is-vertical">
+              <div class="email-card-info">
+                <div class="email-icon-badge">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="email-card-meta">
+                    <span class="meta-label">OFFICIAL INBOX</span>
+                    <span class="meta-status"><span class="status-dot"></span>24–48h reply</span>
+                  </div>
+                  <a href="mailto:${SITE_EMAIL}" class="email-card-link" id="contact-email-val">${SITE_EMAIL}</a>
+                </div>
               </div>
-              <a href="mailto:${SITE_EMAIL}" class="email-card-link" id="contact-email-val">${SITE_EMAIL}</a>
-            </div>
-          </div>
-          <div class="email-card-actions">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-email" title="Copy email address to clipboard">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-              </svg>
-              <span id="copy-email-text">Copy Email</span>
-            </button>
-            <a href="mailto:${SITE_EMAIL}" class="btn btn-primary btn-sm" id="btn-direct-mailto">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-              </svg>
-              <span>Send Email</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Quick Message Composer -->
-        <div class="contact-composer-card">
-          <div class="composer-header">
-            <h2>Quick Message Composer</h2>
-            <p>Prepares a structured draft for your email client with optional browser diagnostic specs.</p>
-          </div>
-
-          <form id="contact-composer-form" class="composer-form" onsubmit="return false;">
-            <div class="form-row">
-              <div class="form-group flex-1">
-                <label for="contact-name" class="form-label">Your Name <span class="label-optional">(optional)</span></label>
-                <input type="text" id="contact-name" class="form-input" placeholder="e.g. Alex" autocomplete="name" />
+              <div class="email-card-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-email" title="Copy email address to clipboard">
+                  <span id="copy-email-text">Copy Email</span>
+                </button>
+                <a href="mailto:${SITE_EMAIL}" class="btn btn-primary btn-sm" id="btn-direct-mailto">Send Email</a>
               </div>
-              <div class="form-group flex-1">
+            </div>
+
+            <div class="contact-info-panel">
+              <h3>How We Can Help</h3>
+              <ul>
+                <li><strong>🐛 Bug Reports:</strong> Tell us the game name and device so we can fix it fast.</li>
+                <li><strong>💡 Game Ideas:</strong> Suggest new mechanics or classic arcade modes.</li>
+                <li><strong>🤝 Partnerships:</strong> Reach out for sponsorships or publishing inquiries.</li>
+              </ul>
+            </div>
+          </aside>
+
+          <!-- Quick Message Composer -->
+          <div class="contact-composer-card">
+            <div class="composer-header">
+              <h2>Quick Message Composer</h2>
+              <p>Prepares a structured draft for your email client with optional browser specs.</p>
+            </div>
+
+            <form id="contact-composer-form" class="composer-form" onsubmit="return false;">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="contact-name" class="form-label">Your Name <span class="label-optional">(optional)</span></label>
+                  <input type="text" id="contact-name" class="form-input" placeholder="e.g. Alex" autocomplete="name" />
+                </div>
+                <div class="form-group flex-1">
+                  <label for="contact-game" class="form-label">Related Game <span class="label-optional">(optional)</span></label>
+                  <select id="contact-game" class="form-select">
+                    <option value="General Platform">General Platform</option>
+                    ${gameOptions}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
                 <label class="form-label">Inquiry Category</label>
                 <div class="watch-topic-pills" id="contact-topic-pills" role="radiogroup" aria-label="Inquiry category">
                   <button type="button" class="genre-chip active" data-topic="Bug Report / Gameplay Issue">🐛 Bug Report</button>
@@ -2144,43 +2322,25 @@ function renderContactPage() {
                 </div>
                 <input type="hidden" id="contact-topic" value="Bug Report / Gameplay Issue" />
               </div>
-            </div>
 
-            <div class="form-group">
-              <label for="contact-game" class="form-label">Related Game <span class="label-optional">(optional)</span></label>
-              <select id="contact-game" class="form-select">
-                <option value="General Platform">General Platform (No specific game)</option>
-                ${gameOptions}
-              </select>
-            </div>
+              <div class="form-group">
+                <label for="contact-message" class="form-label">Message Details <span class="label-required">*</span></label>
+                <textarea id="contact-message" class="form-textarea" rows="4" placeholder="Describe your question, bug report, proposal, or inquiry..."></textarea>
+              </div>
 
-            <div class="form-group">
-              <label for="contact-message" class="form-label">Message Details <span class="label-required">*</span></label>
-              <textarea id="contact-message" class="form-textarea" rows="4" placeholder="Describe your question, bug report, proposal, or inquiry..."></textarea>
-            </div>
+              <div class="form-group checkbox-group">
+                <label class="form-checkbox-label">
+                  <input type="checkbox" id="contact-sysinfo" checked />
+                  <span>Include browser &amp; device specs to speed up troubleshooting</span>
+                </label>
+              </div>
 
-            <div class="form-group checkbox-group">
-              <label class="form-checkbox-label">
-                <input type="checkbox" id="contact-sysinfo" checked />
-                <span>Include browser & device specs to speed up troubleshooting</span>
-              </label>
-            </div>
-
-            <div class="composer-actions">
-              <button type="button" class="btn btn-primary" id="btn-composer-send">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                </svg>
-                <span>Compose in Email App</span>
-              </button>
-              <button type="button" class="btn btn-secondary" id="btn-composer-copy">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-                </svg>
-                <span id="composer-copy-text">Copy Formatted Text</span>
-              </button>
-            </div>
-          </form>
+              <div class="composer-actions">
+                <button type="button" class="btn btn-primary" id="btn-composer-send">Compose in Email App ▶</button>
+                <button type="button" class="btn btn-secondary" id="btn-composer-copy"><span id="composer-copy-text">Copy Formatted Text</span></button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </main>
