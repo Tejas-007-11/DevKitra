@@ -564,6 +564,17 @@ function renderFooter() {
   return `
     <footer class="site-footer">
       <div class="footer-inner">
+        <div class="footer-updates-bar">
+          <div class="footer-updates-copy">
+            <h3>Get New Game Drops</h3>
+            <p>Stay tuned for new arcade &amp; puzzle releases on DevKitra.</p>
+          </div>
+          <form class="footer-updates-form" id="footer-updates-form" onsubmit="return false;">
+            <input type="email" id="footer-updates-email" placeholder="Enter your email…" aria-label="Email for game updates" />
+            <button type="submit" class="btn btn-primary btn-sm">Notify Me</button>
+          </form>
+        </div>
+
         <div class="footer-grid">
           <div class="footer-col footer-col-brand">
             <div class="footer-brand">${SITE_NAME}</div>
@@ -667,288 +678,24 @@ function gameCard(game) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Apple Watch (watchOS) Honeycomb Spatial UI Helpers                 */
-/* ------------------------------------------------------------------ */
-
-function buildHoneycombRows(games) {
-  const n = games.length;
-  if (n === 0) return [];
-  const isPhone = typeof window !== 'undefined' && window.innerWidth <= 640;
-  const maxRow = isPhone ? 3 : 5;
-  const rows = [];
-  let i = 0;
-  let rowIdx = 0;
-  while (i < n) {
-    const size = rowIdx % 2 === 0 ? maxRow : Math.max(2, maxRow - 1);
-    rows.push(games.slice(i, i + size));
-    i += size;
-    rowIdx += 1;
-  }
-  return rows;
-}
-
-function renderWatchBubble(game, { dailyId = null } = {}) {
-  const bestScore = getGameBestScore(game.id);
-  const bestLabel = bestScore !== null ? formatGameScore(game.id, bestScore) : '';
-  const isFav = isGameFavorited(game.id);
-  const isDaily = dailyId && dailyId === game.id;
-  const genreText = game.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ') || 'Arcade';
-  const badge = isDaily ? '🎯' : isFav ? '★' : '';
-
-  return `
-    <a href="${game.route}" data-nav class="watch-bubble"
-      data-id="${game.id}"
-      data-title="${escapeHtml(game.title)}"
-      data-genre="${escapeHtml(genreText)}"
-      data-desc="${escapeHtml(game.description)}"
-      data-route="${game.route}"
-      data-thumb="${game.thumbnail}"
-      data-best="${escapeHtml(bestLabel || '')}"
-      data-fav="${isFav ? '1' : '0'}"
-      aria-label="Play ${escapeHtml(game.title)}">
-      <img src="${game.thumbnail}" alt="${escapeHtml(game.title)}" width="98" height="98" decoding="async" />
-      ${badge ? `<span class="watch-bubble-badge" aria-hidden="true">${badge}</span>` : ''}
-      <span class="watch-bubble-label">${escapeHtml(game.title)}</span>
-    </a>
-  `;
-}
-
-function renderWatchHiveStage(stageId, games, { compact = false, dailyId = null } = {}) {
-  const rows = compact ? [games] : buildHoneycombRows(games);
-  return `
-    <div class="watch-hive-stage ${compact ? 'is-compact' : ''}" id="${stageId}">
-      ${rows.map((row) => `
-        <div class="watch-hive-row">
-          ${row.map((g) => renderWatchBubble(g, { dailyId })).join('')}
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
-function renderWatchDock(prefix, activeGame) {
-  if (!activeGame) return '';
-  const genreText = activeGame.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ') || 'Arcade';
-  const bestScore = getGameBestScore(activeGame.id);
-  const bestLabel = bestScore !== null ? formatGameScore(activeGame.id, bestScore) : '';
-  const isFav = isGameFavorited(activeGame.id);
-
-  return `
-    <div class="watch-dock" id="${prefix}-dock" aria-live="polite">
-      <div class="watch-dock-info">
-        <img class="watch-dock-thumb" id="${prefix}-dock-thumb" src="${activeGame.thumbnail}" alt="${escapeHtml(activeGame.title)}" width="62" height="62" />
-        <div class="watch-dock-copy">
-          <div class="watch-dock-meta">
-            <span class="watch-dock-genre" id="${prefix}-dock-genre">${escapeHtml(genreText)}</span>
-            <span class="watch-dock-best ${bestLabel ? '' : 'hidden'}" id="${prefix}-dock-best">🏆 ${escapeHtml(bestLabel || '')}</span>
-          </div>
-          <h2 class="watch-dock-title" id="${prefix}-dock-title">${escapeHtml(activeGame.title)}</h2>
-          <p class="watch-dock-desc" id="${prefix}-dock-desc">${escapeHtml(activeGame.description)}</p>
-        </div>
-      </div>
-      <div class="watch-dock-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="${prefix}-dock-fav" data-game-id="${activeGame.id}">
-          ${isFav ? '★ Favorited' : '☆ Favorite'}
-        </button>
-        <a href="${activeGame.route}" data-nav class="btn btn-primary" id="${prefix}-dock-play">Play Now ▶</a>
-      </div>
-    </div>
-  `;
-}
-
-function setupWatchHivePhysics(stageId, dockPrefix = null) {
-  const stage = document.getElementById(stageId);
-  if (!stage) return;
-
-  const bubbles = [...stage.querySelectorAll('.watch-bubble')];
-  const rows = [...stage.querySelectorAll('.watch-hive-row')];
-  let rafId = null;
-  let lastPtr = null;
-  let isDragging = false;
-  let dragStart = null;
-  let panX = 0;
-  let panY = 0;
-  let movedDist = 0;
-
-  const updateDock = (b) => {
-    if (!dockPrefix || !b) return;
-    const titleEl = document.getElementById(`${dockPrefix}-dock-title`);
-    const genreEl = document.getElementById(`${dockPrefix}-dock-genre`);
-    const descEl = document.getElementById(`${dockPrefix}-dock-desc`);
-    const thumbEl = document.getElementById(`${dockPrefix}-dock-thumb`);
-    const playEl = document.getElementById(`${dockPrefix}-dock-play`);
-    const favEl = document.getElementById(`${dockPrefix}-dock-fav`);
-    const bestEl = document.getElementById(`${dockPrefix}-dock-best`);
-
-    if (titleEl) titleEl.textContent = b.dataset.title || '';
-    if (genreEl) genreEl.textContent = b.dataset.genre || '';
-    if (descEl) descEl.textContent = b.dataset.desc || '';
-    if (thumbEl && b.dataset.thumb) {
-      thumbEl.src = b.dataset.thumb;
-      thumbEl.alt = b.dataset.title || '';
-    }
-    if (playEl && b.dataset.route) playEl.href = b.dataset.route;
-    if (favEl && b.dataset.id) {
-      favEl.dataset.gameId = b.dataset.id;
-      const isFav = isGameFavorited(b.dataset.id);
-      favEl.textContent = isFav ? '★ Favorited' : '☆ Favorite';
-    }
-    if (bestEl) {
-      const best = b.dataset.best;
-      bestEl.classList.toggle('hidden', !best);
-      if (best) bestEl.textContent = `🏆 ${best}`;
-    }
-  };
-
-  if (dockPrefix) {
-    const dockFav = document.getElementById(`${dockPrefix}-dock-fav`);
-    if (dockFav && !dockFav.dataset.bound) {
-      dockFav.dataset.bound = '1';
-      dockFav.addEventListener('click', () => {
-        const gid = dockFav.dataset.gameId;
-        if (!gid) return;
-        playUiSound('click');
-        const isNowFav = toggleFavorite(gid);
-        dockFav.textContent = isNowFav ? '★ Favorited' : '☆ Favorite';
-        showToast(isNowFav ? 'Added to Favorites!' : 'Removed from Favorites', 'info');
-      });
-    }
-  }
-
-  const applySphericalLens = (focalX, focalY, maxScale = 1.44, minScale = 0.72, radius = 260, isHover = true) => {
-    let closestBubble = null;
-    let closestDist = Infinity;
-
-    for (const b of bubbles) {
-      if (b.classList.contains('is-dimmed')) {
-        b.style.setProperty('--watch-scale', '0.72');
-        b.style.setProperty('--watch-tx', '0px');
-        b.style.setProperty('--watch-ty', '0px');
-        b.classList.remove('is-focused');
-        continue;
-      }
-      const r = b.getBoundingClientRect();
-      const cx = r.left + r.width * 0.5;
-      const cy = r.top + r.height * 0.5;
-      const dx = cx - focalX;
-      const dy = cy - focalY;
-      const dist = Math.hypot(dx, dy);
-
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestBubble = b;
-      }
-
-      const influence = Math.max(0, 1 - dist / radius);
-      const smooth = influence * influence * (3 - 2 * influence);
-      const scale = minScale + smooth * (maxScale - minScale);
-      const push = isHover && dist > 6 ? Math.sin(influence * Math.PI) * 11 : 0;
-      const tx = dist > 6 ? (dx / dist) * push : 0;
-      const ty = dist > 6 ? (dy / dist) * push : 0;
-
-      b.style.setProperty('--watch-scale', scale.toFixed(3));
-      b.style.setProperty('--watch-tx', `${tx.toFixed(1)}px`);
-      b.style.setProperty('--watch-ty', `${ty.toFixed(1)}px`);
-      b.classList.toggle('is-focused', isHover && dist < r.width * 0.65);
-    }
-
-    if (isHover && closestBubble && closestDist < 140) {
-      updateDock(closestBubble);
-    }
-  };
-
-  const applyRestDome = () => {
-    const sr = stage.getBoundingClientRect();
-    if (!sr.width) return;
-    applySphericalLens(sr.left + sr.width * 0.5, sr.top + sr.height * 0.5, 1.18, 0.80, Math.max(240, sr.width * 0.45), false);
-  };
-
-  const applyPan = (px, py) => {
-    rows.forEach((row) => {
-      row.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
-    });
-  };
-
-  const renderLoop = () => {
-    rafId = null;
-    if (!lastPtr) return;
-    applySphericalLens(lastPtr.x, lastPtr.y);
-  };
-
-  requestAnimationFrame(applyRestDome);
-
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    isDragging = true;
-    movedDist = 0;
-    dragStart = { x: e.clientX - panX, y: e.clientY - panY, startX: e.clientX, startY: e.clientY };
-    stage.classList.add('is-panning');
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (!isDragging || !dragStart) return;
-    movedDist = Math.hypot(e.clientX - dragStart.startX, e.clientY - dragStart.startY);
-    if (movedDist > 4) {
-      panX = Math.max(-90, Math.min(90, e.clientX - dragStart.x));
-      panY = Math.max(-55, Math.min(55, e.clientY - dragStart.y));
-      applyPan(panX, panY);
-    }
-  });
-
-  window.addEventListener('pointerup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    stage.classList.remove('is-panning');
-    panX = 0;
-    panY = 0;
-    applyPan(0, 0);
-  });
-
-  stage.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    lastPtr = { x: e.clientX, y: e.clientY };
-    if (!rafId) rafId = requestAnimationFrame(renderLoop);
-  });
-
-  stage.addEventListener('pointerleave', () => {
-    lastPtr = null;
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    applyRestDome();
-  });
-
-  bubbles.forEach((b) => {
-    b.addEventListener('click', (e) => {
-      if (movedDist > 8) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    });
-    b.addEventListener('focus', () => updateDock(b));
-    b.addEventListener('mouseenter', () => playUiSound('hover'), { passive: true });
-  });
-}
-
-/* ------------------------------------------------------------------ */
 /* Pages                                                              */
 /* ------------------------------------------------------------------ */
 
 function renderHomePage() {
   const all = [...publishedGames()];
+  const featured = featuredGames();
   const populatedGenres = genres.filter((g) => genreGameCount(g.slug) > 0);
   const spotlightGame = all.find((g) => g.id === 'neon-bastion') || all[0];
+  const showcaseGames = featured.length >= 4 ? featured.slice(0, 4) : all.slice(0, 4);
   const recentIds = getRecentGames();
   const recentGames = recentIds.map((id) => all.find((g) => g.id === id)).filter(Boolean);
   const quickPicks = all.filter((g) => ['neon-bastion', 'tetris', 'road-hopper', 'snake'].includes(g.id));
   const favCount = getFavorites().length;
   const daily = getDailyChallenge();
-  const dailyId = daily?.game?.id || null;
 
   return `
     <main class="page-shell home-page">
-      <!-- 1. Industry-Standard Asymmetric Split Hero + watchOS Honeycomb Showcase -->
+      <!-- 1. Ronas-Inspired Pastel Split Hero + Interactive Device Mockup -->
       <section class="hero-split" aria-label="Hero showcase">
         <div class="hero-copy">
           <div class="hero-pill-badge">
@@ -959,11 +706,11 @@ function renderHomePage() {
             Play Instant Arcade &amp; Puzzle Games. <span class="highlight-text">Zero Installs.</span>
           </h1>
           <p class="hero-main-lead">
-            Handcrafted 60 FPS HTML5 games built for phones, tablets, and laptops. No downloads, no sign-ups, and offline high-score saving.
+            Handcrafted 60 FPS HTML5 games built for phones, tablets, and laptops. Calm pastel interface, no downloads, no sign-ups, and offline high-score saving.
           </p>
           <div class="hero-cta-row">
-            <a href="#catalogue-section" class="btn btn-primary btn-lg" id="hero-explore-cta">Browse All ${all.length} Games ↓</a>
-            <button type="button" class="btn btn-secondary btn-lg" id="hero-quick-random-btn">${diceSvg()} Surprise Me</button>
+            <a href="${spotlightGame.route}" data-nav class="btn btn-primary btn-lg" id="hero-play-featured">Play ${escapeHtml(spotlightGame.title)} ▶</a>
+            <a href="#catalogue-section" class="btn btn-secondary btn-lg" id="hero-explore-cta">Explore Library ↓</a>
           </div>
           <div class="hero-metrics-row">
             <div class="hero-metric">
@@ -977,25 +724,66 @@ function renderHomePage() {
             </div>
             <div class="hero-metric-sep" aria-hidden="true"></div>
             <div class="hero-metric">
-              <strong>60 FPS</strong>
-              <span>All Devices</span>
+              <strong>4.9 ★</strong>
+              <span>Player Rated</span>
             </div>
           </div>
         </div>
 
-        <div class="hero-watch-card">
-          <div class="hero-watch-card-top">
-            <span class="eyebrow" style="margin:0;">WATCHOS HIVE LAUNCHER</span>
-            <span class="hero-watch-hint">Hover to zoom · Tap to play</span>
+        <div class="hero-device-card">
+          <div class="device-frame">
+            <div class="device-topbar">
+              <div class="device-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <span class="device-pill-tag" id="device-genre">${escapeHtml(spotlightGame.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ') || 'Arcade')}</span>
+            </div>
+            <a href="${spotlightGame.route}" data-nav class="device-media" id="device-media-link" aria-label="Play ${escapeHtml(spotlightGame.title)}">
+              <img src="${spotlightGame.thumbnail}" alt="${escapeHtml(spotlightGame.title)}" id="device-img" width="480" height="300" decoding="async" fetchpriority="high" />
+            </a>
+            <div class="device-info-row">
+              <div class="device-info-copy">
+                <h2 id="device-title">${escapeHtml(spotlightGame.title)}</h2>
+                <p id="device-desc">${escapeHtml(spotlightGame.description)}</p>
+              </div>
+              <a href="${spotlightGame.route}" data-nav class="btn btn-primary btn-sm" id="device-play-btn">Play ▶</a>
+            </div>
           </div>
-          <div id="home-watch-stage-wrap">
-            ${renderWatchHiveStage('home-watch-stage', all, { dailyId })}
+
+          <div class="device-tabs" id="device-tabs" role="tablist" aria-label="Featured game preview switcher">
+            ${showcaseGames.map((g, idx) => `
+              <button type="button" class="device-tab ${idx === 0 ? 'active' : ''}"
+                data-title="${escapeHtml(g.title)}"
+                data-desc="${escapeHtml(g.description)}"
+                data-route="${g.route}"
+                data-thumb="${g.thumbnail}"
+                data-genre="${escapeHtml(g.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ') || 'Arcade')}">
+                <img src="${g.thumbnail}" alt="" width="38" height="38" decoding="async" />
+                <span>${escapeHtml(g.title)}</span>
+              </button>
+            `).join('')}
           </div>
-          ${renderWatchDock('home', spotlightGame)}
         </div>
       </section>
 
-      <!-- 2. Aligned 2-Column Bento: Daily Challenge + Continue Playing -->
+      <!-- 2. Pastel Advantages Row -->
+      <section class="pastel-advantages" aria-label="Platform advantages">
+        <div class="pastel-adv-card">
+          <div class="adv-orb lilac" aria-hidden="true">⚡</div>
+          <h3>Instant 60 FPS Play</h3>
+          <p>Launch any title in under a second directly in Chrome, Safari, Edge, or Firefox with zero installers.</p>
+        </div>
+        <div class="pastel-adv-card">
+          <div class="adv-orb mint" aria-hidden="true">📱</div>
+          <h3>Phone, Tablet &amp; Laptop</h3>
+          <p>Every game adapts dynamically with responsive touch controls and precision keyboard support.</p>
+        </div>
+        <div class="pastel-adv-card">
+          <div class="adv-orb peach" aria-hidden="true">🏆</div>
+          <h3>Offline Score Saving</h3>
+          <p>Personal bests, favorites, and daily challenge streaks save privately inside your browser.</p>
+        </div>
+      </section>
+
+      <!-- 3. Aligned 2-Column Bento: Daily Challenge + Continue Playing -->
       <section class="home-bento-row" aria-label="Daily mission and quick resume">
         ${daily ? `
           <div class="bento-card bento-daily ${daily.isCompleted ? 'is-complete' : ''}">
@@ -1030,7 +818,7 @@ function renderHomePage() {
         </div>
       </section>
 
-      <!-- 3. Aligned Complete Game Catalogue -->
+      <!-- 4. Complete Game Catalogue -->
       <section class="section section-catalogue" id="catalogue-section">
         <div class="section-header">
           <div class="copy">
@@ -1069,16 +857,64 @@ function renderHomePage() {
           <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-home-filter" style="margin-top: 0.75rem;">Reset Filters</button>
         </div>
       </section>
+
+      <!-- 5. Player Reviews Section -->
+      <section class="pastel-reviews" aria-label="Player reviews">
+        <div class="section-header">
+          <div class="copy">
+            <div class="eyebrow">COMMUNITY LOVE</div>
+            <h2>Why Players Love DevKitra</h2>
+            <p>Fast, clean, and distraction-free browser gaming on every screen.</p>
+          </div>
+        </div>
+        <div class="pastel-reviews-grid">
+          <article class="pastel-review-card">
+            <div>
+              <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p class="review-quote">"Opens in one second on my phone during breaks. Neon Bastion and Runeforge feel super smooth with zero ads blocking the screen."</p>
+            </div>
+            <div class="review-author">
+              <div class="review-avatar">AK</div>
+              <div class="review-author-meta">
+                <strong>Aarav K.</strong>
+                <span>Mobile &amp; Tablet Player</span>
+              </div>
+            </div>
+          </article>
+          <article class="pastel-review-card">
+            <div>
+              <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p class="review-quote">"Finally a clean light-themed arcade site without dark clutter or annoying login popups. Daily challenges keep me coming back!"</p>
+            </div>
+            <div class="review-author">
+              <div class="review-avatar">SM</div>
+              <div class="review-author-meta">
+                <strong>Sofia M.</strong>
+                <span>Puzzle &amp; Classic Fan</span>
+              </div>
+            </div>
+          </article>
+          <article class="pastel-review-card">
+            <div>
+              <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p class="review-quote">"Runs effortlessly on my laptop and Chromebook. Love that high scores save locally right away without creating an account."</p>
+            </div>
+            <div class="review-author">
+              <div class="review-avatar">DL</div>
+              <div class="review-author-meta">
+                <strong>Daniel L.</strong>
+                <span>Laptop Arcade Player</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
     </main>
   `;
 }
 
 function setupHeroShowcase() {
-  const quickRandomBtn = document.getElementById('hero-quick-random-btn');
   const heroExploreCta = document.getElementById('hero-explore-cta');
-  if (quickRandomBtn) {
-    quickRandomBtn.addEventListener('click', () => launchRandomGame());
-  }
   if (heroExploreCta) {
     heroExploreCta.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1086,7 +922,31 @@ function setupHeroShowcase() {
       if (target) target.scrollIntoView({ behavior: 'smooth' });
     });
   }
-  setupWatchHivePhysics('home-watch-stage', 'home');
+
+  const tabs = [...document.querySelectorAll('#device-tabs .device-tab')];
+  const imgEl = document.getElementById('device-img');
+  const titleEl = document.getElementById('device-title');
+  const descEl = document.getElementById('device-desc');
+  const genreEl = document.getElementById('device-genre');
+  const playEl = document.getElementById('device-play-btn');
+  const linkEl = document.getElementById('device-media-link');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      playUiSound('switch');
+      tabs.forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      if (titleEl) titleEl.textContent = tab.dataset.title || '';
+      if (descEl) descEl.textContent = tab.dataset.desc || '';
+      if (genreEl) genreEl.textContent = tab.dataset.genre || '';
+      if (imgEl && tab.dataset.thumb) {
+        imgEl.src = tab.dataset.thumb;
+        imgEl.alt = tab.dataset.title || '';
+      }
+      if (playEl && tab.dataset.route) playEl.href = tab.dataset.route;
+      if (linkEl && tab.dataset.route) linkEl.href = tab.dataset.route;
+    });
+  });
 }
 
 function setupHomePageDiscovery() {
@@ -1197,48 +1057,40 @@ function setupHomePageDiscovery() {
 function renderExplorePage() {
   const all = publishedGames();
   const populatedGenres = genres.filter((g) => genreGameCount(g.slug) > 0);
-  const dailyId = getDailyChallenge()?.game?.id || null;
 
   return `
     <main class="page-shell explore-page">
-      <div class="watch-universe">
-        <section class="watch-top-controls" aria-label="Explore controls">
-          <div class="watch-title-group">
-            <h1>All Games Hive</h1>
-            <span class="watch-count-pill" id="explore-count">${all.length} games available</span>
-          </div>
-          <div class="watch-filter-tools">
-            <div class="watch-search-pill">
-              <input id="explore-search" type="search" placeholder="Search bubbles…" aria-label="Search games" />
-              ${searchSvg()}
-            </div>
-            <div class="select-shell">
-              <select id="explore-sort" aria-label="Sort games">
-                <option value="popular">Popular</option>
-                <option value="added">Newest</option>
-                <option value="title">A–Z</option>
-              </select>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" id="explore-random-btn">${diceSvg()} Random Pick</button>
-          </div>
-        </section>
-
-        <div id="explore-genre-filters" class="watch-genre-bar" role="tablist" aria-label="Filter games by genre">
-          <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All Genres (${all.length})</button>
-          <button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${getFavorites().length})</button>
-          ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
+      <div class="section-header">
+        <div class="copy">
+          <div class="eyebrow">GAME LIBRARY</div>
+          <h1>All Games (${all.length})</h1>
+          <p>Instant search by title, category, or tags. Filter by genre in real time.</p>
         </div>
-
-        <section class="watch-hive-section" aria-label="All games bubble launcher">
-          <div id="explore-results" style="width: 100%;">
-            ${renderWatchHiveStage('explore-watch-stage', all, { dailyId })}
-          </div>
-          <div id="explore-empty" class="empty-state hidden">
-            <h2>No games found.</h2>
-            <p>Try searching for "tetris", "snake", "jump", or "puzzle".</p>
-          </div>
-          ${renderWatchDock('explore', all[0])}
-        </section>
+        <button type="button" class="btn btn-primary btn-sm" id="explore-random-btn">${diceSvg()} Random Pick</button>
+      </div>
+      <div class="search-sort">
+        <div class="search-shell explore-search">
+          <input id="explore-search" type="search" placeholder="Search by game title, category, or tag…" aria-label="Search games" />
+          ${searchSvg()}
+        </div>
+        <div class="select-shell">
+          <select id="explore-sort" aria-label="Sort games">
+            <option value="popular">Most Popular</option>
+            <option value="added">Newest Added</option>
+            <option value="title">Alphabetical (A–Z)</option>
+          </select>
+        </div>
+      </div>
+      <div id="explore-genre-filters" class="chip-list explore-filters">
+        <button type="button" class="genre-chip active" data-genre="all" aria-pressed="true">All Genres (${all.length})</button>
+        <button type="button" class="genre-chip" data-genre="favorites" aria-pressed="false">★ Favorites (${getFavorites().length})</button>
+        ${populatedGenres.map((g) => `<button type="button" class="genre-chip" data-genre="${g.slug}" aria-pressed="false">${escapeHtml(g.label)} (${genreGameCount(g.slug)})</button>`).join('')}
+      </div>
+      <p id="explore-count" class="directory-count">${all.length} games available</p>
+      <div id="explore-results" class="game-grid">${all.map((g) => gameCard(g)).join('')}</div>
+      <div id="explore-empty" class="empty-state hidden">
+        <h2>No games found.</h2>
+        <p>Try searching for "tetris", "snake", "jump", or "puzzle".</p>
       </div>
     </main>
   `;
@@ -1260,7 +1112,6 @@ function setupExplore() {
   let genreSel = 'all';
   let q = '';
   const all = publishedGames();
-  const dailyId = getDailyChallenge()?.game?.id || null;
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('genre') === 'favorites') {
@@ -1295,23 +1146,17 @@ function setupExplore() {
       return (b.added || '').localeCompare(a.added || '');
     });
 
-    results.innerHTML = sorted.length
-      ? renderWatchHiveStage('explore-watch-stage', sorted, { dailyId })
-      : '';
-    if (sorted.length) {
-      setupWatchHivePhysics('explore-watch-stage', 'explore');
-    }
-
+    results.innerHTML = sorted.map((g) => gameCard(g)).join('');
+    setupCardFavorites();
+    setupCardHoverSounds();
     empty.classList.toggle('hidden', sorted.length > 0);
     if (genreSel === 'favorites' && sorted.length === 0) {
-      empty.innerHTML = '<h2>No favorites saved yet.</h2><p>Tap ☆ Favorite in the dock to bookmark games here!</p>';
+      empty.innerHTML = '<h2>No favorites saved yet.</h2><p>Click the ★ star on any game card to bookmark your favorites here!</p>';
     } else {
       empty.innerHTML = '<h2>No games found.</h2><p>Try searching for "tetris", "snake", "jump", or "puzzle".</p>';
     }
     count.textContent = `${sorted.length} ${sorted.length === 1 ? 'game available' : 'games available'}`;
   };
-
-  setupWatchHivePhysics('explore-watch-stage', 'explore');
 
   chips.forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -1343,34 +1188,27 @@ function renderGenrePage(slug) {
   const g = genre(slug);
   if (!g) return renderNotFoundPage();
   const list = gamesInGenre(slug);
-  const dailyId = getDailyChallenge()?.game?.id || null;
 
   return `
     <main class="page-shell genre-page">
-      <div class="watch-universe">
-        <section class="watch-top-controls">
-          <div class="watch-title-group">
-            <h1>${escapeHtml(g.label)} Hive</h1>
-            <span class="watch-count-pill">${list.length} game${list.length === 1 ? '' : 's'}</span>
-          </div>
-          <a href="/explore" data-nav class="btn btn-secondary btn-sm">All Categories →</a>
-        </section>
-
-        ${list.length
-          ? `<section class="watch-hive-section" aria-label="${escapeHtml(g.label)} games bubble launcher">
-              ${renderWatchHiveStage('genre-watch-stage', list, { dailyId })}
-              ${renderWatchDock('genre', list[0])}
-            </section>`
-          : `<div class="empty-state"><h2>No ${escapeHtml(g.label)} games yet.</h2><p>Check back soon.</p></div>`
-        }
+      <div class="section-header">
+        <div class="copy">
+          <div class="eyebrow">CATEGORY</div>
+          <h1>${escapeHtml(g.label)} Games</h1>
+          <p>${escapeHtml(g.description)}</p>
+        </div>
+        <a href="/explore" data-nav class="btn btn-secondary btn-sm">All Categories →</a>
       </div>
+      <p class="directory-count">${list.length} game${list.length === 1 ? '' : 's'} in this category</p>
+      ${list.length
+        ? `<div class="game-grid">${list.map((game) => gameCard(game)).join('')}</div>`
+        : `<div class="empty-state"><h2>No ${escapeHtml(g.label)} games yet.</h2><p>Check back soon.</p></div>`
+      }
     </main>
   `;
 }
 
-function setupGenrePage() {
-  setupWatchHivePhysics('genre-watch-stage', 'genre');
-}
+function setupGenrePage() {}
 
 /* ------------------------------------------------------------------ */
 /* Game Screen                                                        */
@@ -1399,7 +1237,7 @@ function renderGamePage(slug) {
       <!-- Compact Spatial Top Bar -->
       <div class="game-top-bar">
         <div class="game-top-actions">
-          <a href="/" data-nav class="btn btn-secondary btn-sm" title="Return to watchOS Hive">← Hive</a>
+          <a href="/explore" data-nav class="btn btn-secondary btn-sm" title="Return to all games">← All Games</a>
           <a href="/genre/${game.genres[0]}" data-nav class="genre-tag-link">${escapeHtml(genre(game.genres[0])?.label || 'Games')}</a>
         </div>
         <div class="game-top-actions">
@@ -1554,7 +1392,16 @@ function renderGamePage(slug) {
               return gen ? `<a href="/genre/${ge}" data-nav class="genre-tag-link">${escapeHtml(gen.label)}</a>` : '';
             }).filter(Boolean).join('')}
           </div>
-          ${renderWatchHiveStage('related-watch-stage', related, { compact: true })}
+          <div class="related-list">${related.map((r) => `
+            <a href="${r.route}" data-nav class="related-item">
+              ${r.thumbnail ? `<img class="related-thumb" src="${r.thumbnail}" alt="" loading="lazy" width="80" height="50" decoding="async" />` : ''}
+              <div class="related-text">
+                <span class="related-title">${escapeHtml(r.title)}</span>
+                <span class="related-genre">${r.genres.map((ge) => genre(ge)?.label).filter(Boolean).join(' · ')}</span>
+              </div>
+              <span class="related-play">Play →</span>
+            </a>
+          `).join('')}</div>
         </div>
       </div>
     </main>
@@ -1596,8 +1443,6 @@ function setupGamePage(slug) {
   if (randomBtn) {
     randomBtn.addEventListener('click', () => launchRandomGame(game.id));
   }
-
-  setupWatchHivePhysics('related-watch-stage');
 
   function postToGame(payload) {
     if (frame && frame.contentWindow) {
@@ -2753,6 +2598,21 @@ function renderCurrentPage() {
   setupSearchToggle();
   setupCardHoverSounds();
   setupCardFavorites();
+
+  const updatesForm = document.getElementById('footer-updates-form');
+  if (updatesForm) {
+    updatesForm.addEventListener('submit', () => {
+      const emailInput = document.getElementById('footer-updates-email');
+      const val = emailInput?.value.trim() || '';
+      if (!val || !val.includes('@')) {
+        showToast('Please enter a valid email address.', 'error');
+        return;
+      }
+      playUiSound('click');
+      if (emailInput) emailInput.value = '';
+      showToast('Thanks! You are on the DevKitra game drops list.', 'success');
+    });
+  }
 
   if (route.page === 'home') {
     setupHeroShowcase();

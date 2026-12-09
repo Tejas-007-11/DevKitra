@@ -68,27 +68,27 @@ ul, ol { list-style: none; }
 
 html.light {
   color-scheme: light;
-  --dk-bg: #f8fafc;
+  --dk-bg: #faf9fd;
   --dk-surface: #ffffff;
-  --dk-surface-raised: #f1f5f9;
+  --dk-surface-raised: #f4f1fb;
   --dk-card: #ffffff;
-  --dk-card-hover: #f8fafc;
-  --dk-line: #e2e8f0;
-  --dk-line-light: #cbd5e1;
-  --dk-ink: #0f172a;
-  --dk-ink-soft: #475569;
-  --dk-quiet: #64748b;
-  --dk-primary: #2563eb;
-  --dk-primary-hover: #1d4ed8;
-  --dk-primary-soft: rgba(37, 99, 235, 0.08);
-  --dk-radius: 16px;
-  --dk-radius-sm: 10px;
-  --dk-radius-lg: 24px;
-  --dk-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
-  --dk-shadow-sm: 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+  --dk-card-hover: #fcfbff;
+  --dk-line: #ebe6f6;
+  --dk-line-light: #d9d0f0;
+  --dk-ink: #1e1b2e;
+  --dk-ink-soft: #5b5675;
+  --dk-quiet: #7d7896;
+  --dk-primary: #8b5cf6;
+  --dk-primary-hover: #7c3aed;
+  --dk-primary-soft: rgba(139, 92, 246, 0.11);
+  --dk-radius: 20px;
+  --dk-radius-sm: 12px;
+  --dk-radius-lg: 28px;
+  --dk-shadow: 0 24px 52px -16px rgba(109, 40, 217, 0.10), 0 6px 18px -4px rgba(30, 27, 46, 0.04);
+  --dk-shadow-sm: 0 6px 18px -6px rgba(109, 40, 217, 0.07);
 }
 
-/* ---------- Body Background ---------- */
+/* ---------- Body Background (Calm Pastel Lavender & Warm Cream) ---------- */
 body {
   background-color: var(--dk-bg);
   color: var(--dk-ink);
@@ -103,10 +103,11 @@ h1, h2, h3, h4, .brand-name {
   font-family: var(--dk-font-display);
 }
 html.light body {
-  background-color: #f8fafc;
+  background-color: #faf9fd;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.09) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 40% at 90% 10%, rgba(14, 165, 233, 0.07) 0%, transparent 65%);
+    radial-gradient(ellipse 75% 48% at 80% -5%, rgba(167, 139, 250, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 10% 12%, rgba(253, 230, 213, 0.35) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 40% at 88% 85%, rgba(221, 214, 254, 0.25) 0%, transparent 65%);
   background-attachment: fixed;
 }
 
@@ -154,11 +155,11 @@ html.light body {
 }
 .brand:hover { opacity: 0.9; }
 .brand-logo {
-  width: 2.15rem; height: 2.15rem; border-radius: 10px;
-  background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+  width: 2.2rem; height: 2.2rem; border-radius: 12px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
   color: #ffffff;
   display: grid; place-items: center;
-  box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 6px 16px -4px rgba(139, 92, 246, 0.42);
 }
 .brand-text { display: flex; align-items: baseline; gap: 0.35rem; }
 .brand-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.025em; }
@@ -413,47 +414,300 @@ html.light body {
   background: var(--dk-line);
 }
 
-.hero-watch-card {
-  background: var(--dk-surface);
+/* ---------- Ronas-Inspired Pastel Device Mockup Showcase ---------- */
+.hero-device-card {
+  background: linear-gradient(145deg, #f3eeff 0%, #fff7f2 100%);
   border: 1px solid var(--dk-line);
-  border-radius: 24px;
-  padding: 1.25rem;
+  border-radius: 32px;
+  padding: 1.5rem;
   box-shadow: var(--dk-shadow);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  overflow: hidden;
+  gap: 1rem;
 }
-.hero-watch-card-top {
+.device-frame {
+  background: #ffffff;
+  border: 1px solid var(--dk-line);
+  border-radius: 24px;
+  padding: 1rem;
+  box-shadow: 0 18px 40px -14px rgba(109, 40, 217, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.device-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0 0.25rem;
 }
-.hero-watch-hint {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--dk-quiet);
+.device-dots {
+  display: inline-flex;
+  gap: 0.35rem;
 }
-.hero-watch-card .watch-hive-stage {
-  --bubble-size: 68px;
-  --bubble-gap: 10px;
-  padding: 1rem 0.25rem;
-  min-height: 220px;
+.device-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e2dcf3;
 }
-.hero-watch-card .watch-dock {
-  background: var(--dk-surface-raised);
-  border: 1px solid var(--dk-line);
+.device-dots span:first-child { background: #c4b5fd; }
+.device-pill-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--dk-primary-hover);
+  background: var(--dk-primary-soft);
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+.device-media {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #f4f1fb;
+}
+.device-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 280ms ease;
+}
+.device-frame:hover .device-media img {
+  transform: scale(1.03);
+}
+.device-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.device-info-copy {
+  min-width: 0;
+  flex: 1;
+}
+.device-info-copy h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0 0 0.15rem;
+  color: var(--dk-ink);
+}
+.device-info-copy p {
+  font-size: 0.8rem;
+  color: var(--dk-ink-soft);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.device-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+.device-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.35rem;
   border-radius: 16px;
-  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--dk-line);
+  transition: all var(--dk-transition);
+  cursor: pointer;
 }
-.hero-watch-card .watch-dock-thumb {
+.device-tab:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+.device-tab.active {
+  background: #ffffff;
+  border-color: var(--dk-primary);
+  box-shadow: 0 8px 18px -6px rgba(139, 92, 246, 0.25);
+}
+.device-tab img {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.device-tab span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--dk-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Pastel Advantages Section */
+.pastel-advantages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin: 1rem 0 2rem;
+}
+.pastel-adv-card {
+  background: var(--dk-surface);
+  border: 1px solid var(--dk-line);
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: var(--dk-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: transform var(--dk-transition), border-color var(--dk-transition);
+}
+.pastel-adv-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--dk-primary);
+}
+.adv-orb {
   width: 46px;
   height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  margin-bottom: 0.2rem;
 }
-.hero-watch-card .watch-dock-desc {
-  display: none;
+.adv-orb.lilac { background: #f3e8ff; }
+.adv-orb.mint { background: #d1fae5; }
+.adv-orb.peach { background: #ffedd5; }
+.pastel-adv-card h3 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin: 0;
+}
+.pastel-adv-card p {
+  font-size: 0.86rem;
+  color: var(--dk-ink-soft);
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* Player Reviews Section */
+.pastel-reviews {
+  margin-top: 3rem;
+}
+.pastel-reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+.pastel-review-card {
+  background: var(--dk-surface);
+  border: 1px solid var(--dk-line);
+  border-radius: 24px;
+  padding: 1.5rem;
+  box-shadow: var(--dk-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.review-stars {
+  color: #f59e0b;
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+}
+.review-quote {
+  font-size: 0.9rem;
+  color: var(--dk-ink-soft);
+  line-height: 1.6;
+  margin: 0;
+}
+.review-author {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--dk-line);
+}
+.review-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--dk-primary-soft);
+  color: var(--dk-primary-hover);
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: grid;
+  place-items: center;
+}
+.review-author-meta strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--dk-ink);
+}
+.review-author-meta span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--dk-quiet);
+}
+
+/* Footer Updates Strip */
+.footer-updates-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #f3eeff 0%, #fff7f2 100%);
+  border: 1px solid var(--dk-line);
+  border-radius: 24px;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 2.5rem;
+}
+.footer-updates-copy h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0 0 0.25rem;
+}
+.footer-updates-copy p {
+  font-size: 0.86rem;
+  color: var(--dk-ink-soft);
+  margin: 0;
+}
+.footer-updates-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  max-width: 420px;
+}
+.footer-updates-form input {
+  flex: 1;
+  height: 2.55rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--dk-line);
+  background: #ffffff;
+  font-size: 0.84rem;
+  color: var(--dk-ink);
+}
+.footer-updates-form input:focus {
+  outline: none;
+  border-color: var(--dk-primary);
+}
+
+@media (max-width: 900px) {
+  .pastel-advantages,
+  .pastel-reviews-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .device-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .footer-updates-form {
+    max-width: 100%;
+    width: 100%;
+  }
 }
 
 /* Aligned 2-Column Bento Row */
@@ -1362,13 +1616,13 @@ html.light body {
   transition: all var(--dk-transition); cursor: pointer; text-align: center;
 }
 .btn-primary {
-  background: linear-gradient(135deg, #007aff 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
   color: #ffffff;
   border: 1px solid transparent;
-  box-shadow: 0 8px 18px -6px rgba(0, 122, 255, 0.45);
+  box-shadow: 0 8px 18px -6px rgba(139, 92, 246, 0.45);
 }
 .btn-primary:hover {
-  background: linear-gradient(135deg, #0066d6 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   transform: translateY(-1px);
 }
 .btn-secondary {
@@ -1626,9 +1880,9 @@ html.light body {
   transform: scale(1.04);
 }
 .genre-chip.active {
-  background: linear-gradient(135deg, #007aff 0%, #2563eb 100%); color: #ffffff;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: #ffffff;
   border-color: transparent;
-  box-shadow: 0 6px 14px -4px rgba(0, 122, 255, 0.4);
+  box-shadow: 0 6px 14px -4px rgba(139, 92, 246, 0.4);
 }
 .directory-count {
   font-size: 0.82rem; font-weight: 600; color: var(--dk-quiet);
