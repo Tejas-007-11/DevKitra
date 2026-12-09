@@ -483,14 +483,11 @@ function brandMarkup() {
   return `
     <a href="/" data-nav class="brand" aria-label="${SITE_NAME} home">
       <span class="brand-logo">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="5 3 19 12 5 21 5 3"/>
         </svg>
       </span>
-      <span class="brand-text">
-        <span class="brand-name">Devkitra</span>
-        <span class="brand-tag">GAMES</span>
-      </span>
+      <span class="brand-name">Devkitra</span>
     </a>
   `;
 }
@@ -543,13 +540,13 @@ function renderHeader(path) {
                 ${searchSvg()}
                 <div id="search-results" class="search-results hidden" role="listbox" aria-label="Game search results"></div>
               </div>
-              <button id="search-toggle" type="button" class="icon-button" aria-label="Search games">${searchSvg()}</button>
-              <button id="surprise-btn" type="button" class="btn-random" title="Play a random game">
+              <button id="search-toggle" type="button" class="icon-button header-icon-clean" aria-label="Search games" title="Search games (/)">${searchSvg()}</button>
+              <button id="sound-toggle" type="button" class="icon-button header-icon-clean ${soundEnabled ? 'active' : ''}" aria-label="Toggle sound FX" title="Toggle sound FX">${soundIcon(soundEnabled)}</button>
+              <button id="theme-toggle" type="button" class="icon-button header-icon-clean" aria-label="Toggle color theme" title="Toggle light/dark mode">${themeIcon(getTheme())}</button>
+              <button id="surprise-btn" type="button" class="btn btn-primary btn-sm header-play-btn" title="Play a random game">
                 ${diceSvg()}
-                <span class="btn-random-text">Random</span>
+                <span class="btn-random-text">Play Random</span>
               </button>
-              <button id="sound-toggle" type="button" class="icon-button ${soundEnabled ? 'active' : ''}" aria-label="Toggle sound FX" title="Toggle sound FX">${soundIcon(soundEnabled)}</button>
-              <button id="theme-toggle" type="button" class="icon-button" aria-label="Toggle color theme">${themeIcon(getTheme())}</button>
               <button id="nav-toggle" type="button" class="icon-button nav-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">${menuSvg(false)}</button>
             </div>
           </div>
@@ -2268,6 +2265,7 @@ function setupGlobalSearch() {
   const onGlobalSlash = (e) => {
     if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
       e.preventDefault();
+      document.getElementById('header-search')?.classList.add('open');
       input.focus();
     }
   };
