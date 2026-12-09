@@ -412,6 +412,16 @@ function updatePageMetadata(route) {
   let twDesc = document.querySelector('meta[name="twitter:description"]');
   if (twDesc) twDesc.content = meta.description;
 
+  if (meta.keywords) {
+    let kwMeta = document.querySelector('meta[name="keywords"]');
+    if (!kwMeta) {
+      kwMeta = document.createElement('meta');
+      kwMeta.setAttribute('name', 'keywords');
+      document.head.append(kwMeta);
+    }
+    kwMeta.content = meta.keywords;
+  }
+
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!base) {
     canonical?.remove();

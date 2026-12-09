@@ -48,6 +48,7 @@ function applyMetadataToHtml(templateHtml, route, customNoscript = '') {
   const meta = resolveRouteMetadata(route, DEFAULT_ORIGIN);
   const titleEsc = escapeHtml(meta.title);
   const descEsc = escapeHtml(meta.description);
+  const keywordsEsc = escapeHtml(meta.keywords || '');
   const canonicalEsc = escapeHtml(meta.canonicalUrl);
   const imgEsc = escapeHtml(meta.imageUrl);
   const schemaJson = JSON.stringify(meta.schemaGraph).replace(/<\/script/gi, '<\\/script');
@@ -55,6 +56,7 @@ function applyMetadataToHtml(templateHtml, route, customNoscript = '') {
   let html = templateHtml
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${titleEsc}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${descEsc}" />`)
+    .replace(/<meta name="keywords" content="[^"]*"\s*\/?>/, `<meta name="keywords" content="${keywordsEsc}" />`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${canonicalEsc}" />`)
     .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${titleEsc}" />`)
     .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${descEsc}" />`)
@@ -129,6 +131,31 @@ export function prerenderStaticRoutes(distDir) {
     );
     count++;
   }
+
+  // 5. Auto-generate complete sitemap.xml in dist/
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    { loc: `${DEFAULT_ORIGIN}/`, lastmod: today, changefreq: 'daily', priority: '1.0' },
+    { loc: `${DEFAULT_ORIGIN}/explore`, lastmod: today, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${DEFAULT_ORIGIN}/about`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${DEFAULT_ORIGIN}/contact`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
+    { loc: `${DEFAULT_ORIGIN}/privacy`, lastmod: today, changefreq: 'yearly', priority: '0.4' },
+    { loc: `${DEFAULT_ORIGIN}/terms`, lastmod: today, changefreq: 'yearly', priority: '0.4' },
+    ...genres.filter((g) => genreGameCount(g.slug) > 0).map((g) => ({
+      loc: `${DEFAULT_ORIGIN}/genre/${g.slug}`,
+      lastmod: today,
+      changefreq: 'weekly',
+      priority: '0.8',
+    })),
+    ...publishedGames().map((g) => ({
+      loc: `${DEFAULT_ORIGIN}${g.route}`,
+      lastmod: g.added || today,
+      changefreq: 'weekly',
+      priority: g.featured ? '0.9' : '0.85',
+    })),
+  ];
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url>\n    <loc>${escapeHtml(u.loc)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`).join('\n')}\n</urlset>\n`;
+  fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
 
   return count;
 }
